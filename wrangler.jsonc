@@ -3,5 +3,7 @@
 {
   "name": "sight-words",
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "." }
+  "assets": { "directory": "." },
+  // nutné pro zkušební verze (příkaz wrangler preview), může zůstat prázdné
+  "previews": {}
 }
