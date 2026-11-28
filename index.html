@@ -112,17 +112,7 @@ button:focus-visible{outline:3px solid #4DABF7; outline-offset:2px}
   .setup{padding:12px}
 }
 
-.fb{margin-top:18px; background:var(--surface); border:2px solid var(--line); border-radius:22px; padding:16px; display:flex; flex-direction:column; gap:10px}
-.fb p{margin:0}
-.react{display:flex; flex-wrap:wrap; gap:8px}
-.react button{font:inherit; font-weight:700; border:2px solid var(--line); background:var(--bg); color:var(--ink); border-radius:999px; padding:8px 14px; min-height:44px; cursor:pointer}
-.react button[aria-pressed=true]{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
-.fb textarea{font:inherit; font-size:16px; padding:10px 12px; border-radius:14px; border:2px solid var(--line); background:var(--bg); color:var(--ink); resize:vertical; min-height:96px; width:100%}
-.fb textarea:focus-visible{outline:3px solid #4DABF7; outline-offset:2px}
-a.btn{display:inline-flex; align-items:center; justify-content:center; text-decoration:none}
-.chg{font:inherit; background:none; border:0; color:var(--muted); text-decoration:underline; cursor:pointer; padding:10px 4px; align-self:flex-start}
-body.playing .fb{display:none}
-
+#crash{max-width:480px; margin:40px auto; padding:20px; background:var(--surface); border:2px solid var(--line); border-radius:22px; text-align:center; font-size:1.2rem}
 /* hra: vždy přesně jedna obrazovka */
 .play{display:none}
 body.playing .setup, body.playing .grid{display:none}
@@ -275,26 +265,9 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
     <p class='summary' id='summary'></p>
     <button class='btn primary' id='start' data-i='start'></button>
     <p class='sayTip' id='sayTip' data-i='sayTip' hidden></p>
-    <button class='chg' id='toFb' data-i='toFb'></button>
   </section>
 
   <section class='grid' id='grid'></section>
-
-  <section class='fb' id='fb'>
-    <h2 data-i='fb_h'></h2>
-    <p data-i='fb_p'></p>
-    <div class='react' id='react'>
-      <button data-i='r1' aria-pressed='false'></button>
-      <button data-i='r2' aria-pressed='false'></button>
-      <button data-i='r3' aria-pressed='false'></button>
-    </div>
-    <textarea id='fbText' maxlength='2000'></textarea>
-    <div class='row'>
-      <a class='btn primary' id='fbSend' href='mailto:krpata66@gmail.com' target='_blank' rel='noopener' data-i='fb_send'></a>
-      <button class='btn' id='fbCopy' data-i='fb_copy'></button>
-    </div>
-    <p class='sayTip' id='fbNote' data-i='fb_note'></p>
-  </section>
 
   <section class='play' id='play'>
     <div class='stage' id='stRead' hidden>
@@ -341,11 +314,21 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
         <button class='btn' id='newRound' data-i='newRound'></button>
         <button class='btn' id='change' data-i='change'></button>
       </div>
-      <button class='chg' id='doneFb' data-i='doneFb'></button>
     </div>
   </section>
 </div>
 <div class='fx' id='fx' aria-hidden='true'></div>
+<script>
+// záchranná síť: když aplikace při spuštění spadne (např. kvůli starým uloženým datům),
+// ukáže se místo prázdné stránky hláška a tlačítko, které uložená data smaže
+window.addEventListener('error', ()=>{
+  if(window.swReady || document.getElementById('crash')) return;
+  const d = document.createElement('div'); d.id = 'crash';
+  d.innerHTML = "<p>Something went wrong. / Něco se pokazilo.</p><button class='btn primary' type='button'>Start again / Začít znovu</button>";
+  d.querySelector('button').onclick = ()=>{ try{ Object.keys(localStorage).filter(k=>k.startsWith('sw_')).forEach(k=>localStorage.removeItem(k)); }catch(e){} location.reload(); };
+  document.body.prepend(d);
+});
+</script>
 <script>
 {
 const K = '#2B2B2B';
@@ -365,13 +348,18 @@ const store = {
   get(k,d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
-let sel = new Set(store.get('sw_sel', ['s1','s2','s3','s4','s5','s6']));
-let howMany = store.get('sw_n', 8);
-let miss = store.get('sw_miss', []).filter(w=>byW[w]);
-let opt = Object.assign({pics:false, sound:false, mode:'read'}, store.get('sw_opt', {}));
+// uložená data mohou být z jiné verze nebo poškozená – vždy zkontrolovat tvar, jinak výchozí hodnota
+const asList = (v, d)=>Array.isArray(v) ? v.filter(x=>typeof x==='string') : d;
+const isObj = v=>!!v && typeof v==='object' && !Array.isArray(v);
+const GIDS = GROUPS.map(g=>g.id).concat('miss');
+let sel = new Set(asList(store.get('sw_sel'), ['s1','s2','s3','s4','s5','s6']).filter(id=>GIDS.includes(id)));
+let howMany = store.get('sw_n', 8); if(howMany!=='all' && !(Number.isInteger(howMany) && howMany>0)) howMany = 8;
+let miss = asList(store.get('sw_miss'), []).filter(w=>byW[w]);
+const savedOpt = store.get('sw_opt');
+let opt = Object.assign({pics:false, sound:false, mode:'read'}, isObj(savedOpt) ? savedOpt : {});
 if(opt.v !== 2){ opt.sound = false; opt.v = 2; }          // zvuky výchozí vypnuté (i u dřívějších uživatelů)
 if(!['read','find','memo'].includes(opt.mode)) opt.mode = 'read';
-let stars = Number(store.get('sw_stars', 0)) || 0;
+let stars = Number(store.get('sw_stars', 0)); if(!Number.isFinite(stars) || stars < 0) stars = 0;
 function save(){ store.set('sw_sel',[...sel]); store.set('sw_n',howMany); store.set('sw_miss',miss); store.set('sw_opt',opt); store.set('sw_stars',stars); }
 
 const $ = id=>document.getElementById(id);
@@ -384,13 +372,9 @@ const I18N = {
   m_read:'Reading with a grown-up', m_read_d:'The child reads, you mark whether they know the word.',
   m_find:'Find the word', m_find_d:'The device says a word, the child finds it among three. Kids can play alone.', m_find_d2:'The child finds the word that matches the picture. Kids can play alone.',
   m_memo:'Memory game', m_memo_d:'Match each word with its picture (up to 6 pairs).',
-  o_pics:'Show picture right away', o_sound:'Sounds', start:'Start', sayTip:'Tip: tap a card below to hear how the word sounds.', toFb:'Tell us what you think',
-  fb_h:'How do you like the app?', fb_p:'Tell us what you like, what doesn’t work, or which words and games you would like. We are making it for our classmates, so every idea helps.',
-  r1:'We like it', r2:'I would change something', r3:'Something doesn’t work', fb_ph:'Your message…', fb_send:'Send by email', fb_copy:'Copy message',
-  fb_note:'If your email app doesn’t open, copy the message and send it to krpata66@gmail.com.', fb_copied:'Copied – paste it into an email to krpata66@gmail.com.', fb_nocopy:'Copying doesn’t work here – please write to krpata66@gmail.com.',
-  fb_subject:'Sight words – feedback', fb_sig:'— sent from the Sight words app',
+  o_pics:'Show picture right away', o_sound:'Sounds', start:'Start', sayTip:'Tip: tap a card below to hear how the word sounds.',
   reveal:'Show picture', hide:'Hide picture', listen:'Listen', yes:'✓ Knows it', no:'✗ Not yet', replay:'Play the word again',
-  again:'Practise the missed ones', newRound:'Play again', change:'Change selection', doneFb:'Tell us how you liked the game',
+  again:'Practise the missed ones', newRound:'Play again', change:'Change selection',
   set:n=>`Set ${n}`, next:'Next week', review:'To practise', review_w:'words that were tricky',
   pick1:'Choose at least one set.', memoNeed:'For the memory game, choose at least 2 different words.',
   sumMemo:(n,p)=>`${n} ${n===1?'word':'words'} selected. The memory game will have ${p} pairs.`,
@@ -409,13 +393,9 @@ const I18N = {
   m_read:'Čtení s rodičem', m_read_d:'Dítě čte, vy označujete, jestli slovo umí.',
   m_find:'Najdi slovo', m_find_d:'Telefon slovo řekne, dítě ho najde mezi třemi. Zvládne samo.', m_find_d2:'Dítě hledá slovo, které patří k obrázku. Zvládne samo.',
   m_memo:'Pexeso', m_memo_d:'Hledání dvojic slovo + obrázek (nejvýš 6 dvojic).',
-  o_pics:'Obrázek ukázat hned', o_sound:'Zvuky', start:'Začít', sayTip:'Tip: klepněte na kartu níže a uslyšíte, jak se slovo čte.', toFb:'Napište nám, co se vám líbí',
-  fb_h:'Jak se vám aplikace líbí?', fb_p:'Napište nám, co se líbí, co nefunguje, nebo jaká slova a hry byste chtěli. Připravujeme ji pro kamarády ze třídy, takže každý nápad pomůže.',
-  r1:'Líbí se nám', r2:'Něco bych změnil/a', r3:'Něco nefunguje', fb_ph:'Vaše zpráva…', fb_send:'Poslat e-mailem', fb_copy:'Zkopírovat zprávu',
-  fb_note:'Když se e-mail neotevře, zkopírujte zprávu a pošlete ji na adresu krpata66@gmail.com.', fb_copied:'Zpráva je zkopírovaná – vložte ji do e-mailu na krpata66@gmail.com.', fb_nocopy:'Kopírování nejde – napište nám prosím přímo na krpata66@gmail.com.',
-  fb_subject:'Sight words – zpětná vazba', fb_sig:'— poslané z aplikace Sight words s obrázky',
+  o_pics:'Obrázek ukázat hned', o_sound:'Zvuky', start:'Začít', sayTip:'Tip: klepněte na kartu níže a uslyšíte, jak se slovo čte.',
   reveal:'Ukázat obrázek', hide:'Schovat obrázek', listen:'Poslechnout', yes:'✓ Umí', no:'✗ Ještě ne', replay:'Přehrát slovo znovu',
-  again:'Zopakovat chybná', newRound:'Hrát znovu', change:'Změnit výběr', doneFb:'Napište nám, jak se vám hra líbila',
+  again:'Zopakovat chybná', newRound:'Hrát znovu', change:'Změnit výběr',
   set:n=>`${n}. sada`, next:'Příští týden', review:'K opakování', review_w:'slova, která zatím nešla',
   pick1:'Vyberte aspoň jednu sadu.', memoNeed:'Na pexeso vyberte aspoň 2 různá slova.',
   sumMemo:(n,p)=>`Vybráno ${n} ${plural(n)}. V pexesu bude ${p} ${pDvojic(p)}.`,
@@ -440,7 +420,6 @@ function applyLang(){
   document.querySelectorAll('[data-i]').forEach(el=>{ const v = T(el.dataset.i); if(typeof v === 'string') el.textContent = v; });
   document.querySelectorAll('[data-ia]').forEach(el=>{ const v = T(el.dataset.ia); if(typeof v === 'string') el.setAttribute('aria-label', v); });
   document.querySelectorAll('[data-it]').forEach(el=>{ const v = T(el.dataset.it); if(typeof v === 'string') el.title = v; });
-  $('fbText').placeholder = T('fb_ph');
   if(!canSay) $('findDesc').textContent = T('m_find_d2');
   document.querySelectorAll('#langSw button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.l===lang)));
 }
@@ -814,23 +793,14 @@ $('change').onclick = exitPlay;
 tabC.onclick = exitPlay;
 tabP.onclick = ()=>{ if(!document.body.classList.contains('playing')) startGame(); };
 
-// ---------- zpětná vazba ----------
-const FB_MAIL = 'krpata66@gmail.com';
-let fbReact = '';
-function fbBody(){ const t = $('fbText').value.trim(); return (fbReact ? T(fbReact) + '\n\n' : '') + (t ? t + '\n\n' : '') + T('fb_sig') + ' (' + lang.toUpperCase() + ')'; }
-function fbUpdate(){ $('fbSend').href = 'mailto:' + FB_MAIL + '?subject=' + encodeURIComponent(T('fb_subject')) + '&body=' + encodeURIComponent(fbBody()); }
-$('react').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; fbReact = fbReact===b.dataset.i ? '' : b.dataset.i; $('react').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed', String(x.dataset.i===fbReact))); fbUpdate(); };
-$('fbText').oninput = fbUpdate;
-$('fbCopy').onclick = async ()=>{ try{ await navigator.clipboard.writeText(fbBody()); $('fbNote').textContent = T('fb_copied'); }catch(e){ $('fbNote').textContent = T('fb_nocopy'); } };
-function toFeedback(){ if(document.body.classList.contains('playing')) exitPlay(); setTimeout(()=>{ $('fb').scrollIntoView({behavior: reduce ? 'auto' : 'smooth', block:'start'}); }, 60); }
-$('toFb').onclick = toFeedback;
-$('doneFb').onclick = toFeedback;
-fbUpdate();
 
-$('langSw').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; lang = b.dataset.l; store.set('sw_lang', lang); applyLang(); renderSetup(); renderGrid(); fbUpdate(); if(document.body.classList.contains('playing') && !$('stRead').hidden && session[i]) showRead(); if(!$('stFind').hidden && session[i]) $('fHint').textContent = canSay ? T('h_find') : T('h_find2'); if(!$('stMemo').hidden) memoInfo(); };
+$('langSw').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; lang = b.dataset.l; store.set('sw_lang', lang); applyLang(); renderSetup(); renderGrid(); if(document.body.classList.contains('playing') && !$('stRead').hidden && session[i]) showRead(); if(!$('stFind').hidden && session[i]) $('fHint').textContent = canSay ? T('h_find') : T('h_find2'); if(!$('stMemo').hidden) memoInfo(); };
 applyLang();
 updateStars(false);
 renderSetup(); renderGrid();
+window.swReady = true;
+// jen pro automatické testy (adresa s ?test): přístup ke stavu hry
+if(/[?&]test\b/.test(location.search)) window.swTest = ()=>({GROUPS, words, I18N, session, i, memo});
 }
 </script>
 <script>if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }</script>

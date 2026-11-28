@@ -20,7 +20,6 @@ Vznikla pro spolužáky z jedné třídy. Sady slov proto odpovídají tomu, kdy
   a včelka. Zvuky se tvoří přímo v prohlížeči a ve výchozím stavu jsou vypnuté.
 - **K opakování:** slova, ve kterých dítě chybovalo, se přidají do zvláštní sady „K opakování“.
   Ze sady zmizí, jakmile je dítě přečte správně.
-- **Zpětná vazba:** formulář dole na stránce připraví e-mail (`mailto:`), případně jde zprávu zkopírovat.
 
 ## Soubory
 
@@ -31,6 +30,8 @@ Vznikla pro spolužáky z jedné třídy. Sady slov proto odpovídají tomu, kdy
 | `manifest.webmanifest` | Název, barvy a ikony pro instalaci na plochu (PWA). |
 | `icon-*.png`, `apple-touch-icon.png` | Ikony aplikace. |
 | `_headers` | Hlavičky pro Cloudflare Pages: `index.html` a `sw.js` se necachují, takže se nová verze projeví hned. |
+| `tests/` | Automatické testy (Playwright) a ruční kontrolní seznam. Vlastní `package.json` je schválně ve složce `tests/`, ne v kořeni, aby ho Cloudflare při nasazení neinstaloval. |
+| `.github/workflows/test.yml` | Spouští testy na GitHubu po každém pushi. |
 
 ## Jak je `index.html` uspořádaný
 
@@ -46,11 +47,14 @@ Kód je rozdělený komentáři `// ---------- … ----------`. Hlavní části:
 | nastavení, hvězdičky, zvuky, výslovnost, efekty | další sekce | Výběr sad, počítání hvězdiček, tóny přes Web Audio, předčítání přes `speechSynthesis` (americká angličtina, zpomaleně), konfety a včelka. |
 | přepínání obrazovek | `enterStage`, `exitPlay` | Hra se zobrazuje přes celou obrazovku (`stRead`, `stFind`, `stMemo`, `stDone`). |
 | hry | sekce *1) čtení s rodičem*, *2) najdi slovo*, *3) pexeso* | Logika jednotlivých her. |
-| zpětná vazba | sekce *zpětná vazba* | E-mailová adresa (`FB_MAIL`) a sestavení zprávy. |
+| záchranná síť | první `<script>` | Když aplikace při spuštění spadne, ukáže hlášku a tlačítko „Začít znovu“, které smaže uložená data. |
 
 ### Co se ukládá v zařízení
 
 Všechno zůstává jen v prohlížeči daného zařízení (`localStorage`). Žádný server ani účty nejsou.
+Při načtení se každá hodnota kontroluje a když nemá očekávaný tvar (stará verze, poškozená data),
+použije se výchozí. Když měníš, co se ukládá, počítej s tím, že rodiče mají v telefonu data ze
+staré verze.
 
 | Klíč | Obsah |
 |---|---|
@@ -109,6 +113,34 @@ Slovo uvedené v `GROUPS`, které v `words` chybí, se tiše přeskočí.
   `CACHE = 'sight-words-v1'`. Staré cache se tím smažou. `index.html` se díky strategii
   „nejdřív síť“ aktualizuje i bez toho.
 
+## Testy
+
+Po každém pushi se na GitHubu spustí automatické testy (záložka *Actions*, u commitu a v pull
+requestu se ukáže zelená fajfka nebo červený křížek). Testy běží v Chromiu na velikosti počítače
+i telefonu a kontrolují:
+
+- **data:** každé slovo ze sad existuje, má větu, tipy a platné SVG, je v nějaké sadě; české
+  a anglické texty mají stejné klíče,
+- **všechny tři hry** jdou dohrát do konce a připíšou se hvězdičky,
+- **„K opakování“:** chybné slovo se uloží, i po načtení stránky, a po správné odpovědi zmizí,
+- **jazyk** se přepne a zůstane,
+- **poškozená uložená data** aplikaci neshodí a záchranná síť funguje,
+- na stránce nejsou **chyby JavaScriptu** a nepřetéká do strany.
+
+Testy čtou stav hry přes `window.swTest`, který existuje jen s `?test` v adrese.
+
+Spuštění na počítači (potřeba Node.js a Python 3):
+
+```sh
+cd tests
+npm ci
+npx playwright install chromium   # jen poprvé
+npx playwright test
+```
+
+Hlas, zvuky a skutečné telefony testy nepokryjí. Na to je krátký
+[ruční kontrolní seznam](tests/RUCNI-KONTROLA.md).
+
 ## Spuštění na počítači
 
 Stačí libovolný statický server ve složce projektu, například:
@@ -129,3 +161,12 @@ Cloudflare Pages:
 - výstupní složka `/`
 
 Každý push do `main` se nasadí automaticky.
+
+## Jak vydávat změny
+
+1. Změna se udělá ve vlastní větvi, ne přímo v `main`.
+2. Cloudflare Pages pro každou větev automaticky vytvoří **zkušební verzi** (preview) na vlastní
+   adrese, odkaz se objeví v pull requestu. Nastavovat v Cloudflare nic není potřeba.
+3. Počkat na zelenou fajfku testů a projít [ruční kontrolu](tests/RUCNI-KONTROLA.md) na
+   zkušební adrese v telefonu.
+4. Sloučit pull request do `main`. Tím se změna dostane k rodičům.
