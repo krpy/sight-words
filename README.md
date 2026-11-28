@@ -1,9 +1,179 @@
-# Sight words with pictures
+# Sight words s obrázky
 
-A small web app for practising English sight words (1st grade): picture cards, reading with a grown-up,
-"Find the word" and a memory game. English and Czech interface.
+Webová aplikace pro prvňáčky na procvičování anglických *sight words*, tedy krátkých častých slov,
+která se dítě učí poznat na první pohled. Ke každému slovu patří obrázek, ukázková věta a krátký tip.
+Ovládání je česky i anglicky. Aplikace jde nainstalovat na plochu telefonu a funguje i bez internetu.
 
-- `index.html` – the whole app (one file, no build step)
-- `manifest.webmanifest`, `sw.js`, icons – install to the home screen and offline use
+Vznikla pro spolužáky z jedné třídy. Sady slov proto odpovídají tomu, kdy se slova probírala ve škole.
 
-Hosting: Cloudflare Pages, production branch `main`, no build command, output directory `/`.
+## Co aplikace umí
+
+Vzhled je ve stylu iPhonu (iOS), ve světlém i tmavém režimu. Dole je tlačítko **Začít** a přepínač
+**Hrát / Karty**.
+
+- **Hrát (hlavní obrazovka):** shora výběr hry (tři barevné dlaždice), pak sady slov (kapsle,
+  pod nimi slova, která budou ve hře) a nastavení: počet slov na kolo, obrázek hned, zvuky.
+- **Karty:** mřížka všech slov z vybraných sad. Po klepnutí na kartu zařízení slovo přečte nahlas.
+- **Tři hry:**
+  1. **Čtení s rodičem:** dítě čte slovo a dospělý označí „Umí“ nebo „Ještě ne“. Obrázek se ukáže
+     hned, nebo až po klepnutí (volba „Obrázek ukázat hned“).
+  2. **Najdi slovo:** zařízení slovo řekne a dítě ho najde mezi třemi. Když zařízení neumí mluvit
+     nebo je zapnutý obrázek, hledá se slovo k obrázku. Dítě to zvládne samo.
+  3. **Pexeso:** hledají se dvojice slovo + obrázek, nejvýš 6 dvojic.
+- **Hodnocení:** na konci kola se ukáže výsledek a dítě dostane hvězdičky. K tomu se objeví konfety
+  a včelka. Zvuky se tvoří přímo v prohlížeči a ve výchozím stavu jsou vypnuté.
+- **K opakování:** slova, ve kterých dítě chybovalo, se přidají do zvláštní sady „K opakování“.
+  Ze sady zmizí, jakmile je dítě přečte správně.
+
+## Soubory
+
+| Soubor | K čemu je |
+|---|---|
+| `index.html` | Celá aplikace v jednom souboru: HTML, CSS, JavaScript i obrázky (SVG přímo v kódu). Nic se nesestavuje. |
+| `sw.js` | Service worker pro offline režim. Když je připojení, načte nejnovější verzi, jinak uloženou kopii. Ukládá si i písmo Andika z Google Fonts. |
+| `manifest.webmanifest` | Název, barvy a ikony pro instalaci na plochu (PWA). |
+| `icon-*.png`, `apple-touch-icon.png` | Ikony aplikace. |
+| `_headers` | Hlavičky pro Cloudflare: `index.html` a `sw.js` se necachují, takže se nová verze projeví hned. |
+| `tests/` | Automatické testy (Playwright) a ruční kontrolní seznam. Vlastní `package.json` je schválně ve složce `tests/`, ne v kořeni, aby ho Cloudflare při nasazení neinstaloval. |
+| `.github/workflows/test.yml` | Spouští testy na GitHubu po každém pushi. |
+| `wrangler.jsonc` | Nastavení nasazení na Cloudflare Workers (web = statické soubory z kořene repa). |
+| `.assetsignore` | Co se na web nenahrává: testy, README, nastavení. |
+
+## Jak je `index.html` uspořádaný
+
+Kód je rozdělený komentáři `// ---------- … ----------`. Hlavní části:
+
+| Část | Kde zhruba | Co obsahuje |
+|---|---|---|
+| CSS | začátek souboru | Barvy jako proměnné v `:root` včetně tmavého režimu, písmo Andika. Na začátku je krátký popis designu. |
+| `words` | ř. ~352 (jeden velmi dlouhý řádek) | Seznam všech slov s obrázky. |
+| `GROUPS` | hned pod `words` | Sady slov a kdy se probíraly. |
+| `store`, `save()` | pod `GROUPS` | Ukládání do `localStorage`. |
+| `I18N` | sekce *jazyk / language* | Všechny texty rozhraní anglicky (`en`) a česky (`cs`), včetně českého skloňování (`plural`, `pDvojic`, `pTahu`). |
+| nastavení, hvězdičky, zvuky, výslovnost, efekty | další sekce | Výběr sad, počítání hvězdiček, tóny přes Web Audio, předčítání přes `speechSynthesis` (americká angličtina, zpomaleně), konfety a včelka. |
+| přepínání obrazovek | `enterStage`, `exitPlay` | Hra se zobrazuje přes celou obrazovku (`stRead`, `stFind`, `stMemo`, `stDone`). |
+| hry | sekce *1) čtení s rodičem*, *2) najdi slovo*, *3) pexeso* | Logika jednotlivých her. |
+| záchranná síť | první `<script>` | Když aplikace při spuštění spadne, ukáže hlášku a tlačítko „Začít znovu“, které smaže uložená data. |
+
+### Co se ukládá v zařízení
+
+Všechno zůstává jen v prohlížeči daného zařízení (`localStorage`). Žádný server ani účty nejsou.
+Při načtení se každá hodnota kontroluje a když nemá očekávaný tvar (stará verze, poškozená data),
+použije se výchozí. Když měníš, co se ukládá, počítej s tím, že rodiče mají v telefonu data ze
+staré verze.
+
+| Klíč | Obsah |
+|---|---|
+| `sw_sel` | vybrané sady |
+| `sw_n` | počet slov na kolo |
+| `sw_miss` | slova k opakování |
+| `sw_opt` | nastavení: obrázek hned, zvuky, zvolená hra |
+| `sw_stars` | počet nasbíraných hvězdiček |
+| `sw_lang` | jazyk rozhraní (`en` / `cs`) |
+
+## Jak přidat nová slova
+
+To bude nejčastější úprava (každý týden přibývá nová sada).
+
+1. **Přidat slovo do `words`.** Každé slovo je objekt s pěti poli:
+
+   ```js
+   {
+     "w":  "go",                               // samotné slovo (rozlišují se velká písmena: "a" a "A" jsou dvě karty)
+     "s":  "Go!",                              // ukázková věta k obrázku
+     "t":  "go = jít, jet. Zelená – jedeme!",  // tip v češtině
+     "te": "go – to move or start. Green light: go!", // tip v angličtině (když chybí, použije se český)
+     "svg": "<svg viewBox='0 0 200 160' xmlns='http://www.w3.org/2000/svg'>…</svg>"
+   }
+   ```
+
+   Obrázek je SVG o rozměru `200 × 160`. Pro jednotný vzhled je dobré vzít jako vzor obrázek
+   existujícího slova: světlé pozadí se zaoblenými rohy a tmavé obrysy `#2B2B2B`. V SVG používejte
+   jednoduché uvozovky, protože celé SVG je uvnitř JSON řetězce v dvojitých uvozovkách. Duplicitní
+   `id` uvnitř SVG nevadí, aplikace je při vykreslení přejmenuje (`fixSvg`).
+
+2. **Zařadit slovo do sady v `GROUPS`.** Buď do existující sady, nebo do nové:
+
+   ```js
+   {id:'s7', n:7, when:{en:'30 Nov – 4 Dec', cs:'30. 11. – 4. 12.'}, words:['go','in']},
+   ```
+
+   - `id` musí být unikátní (`s1`, `s2`, …).
+   - `n` je číslo sady, zobrazí se jako „7. sada“ / „Set 7“.
+   - `when` říká, kdy se slova probírala (česky i anglicky).
+   - Sada s `next:true` místo `n` se zobrazí jako „Příští týden“. Až se slova probírají, změňte ji
+     na běžnou sadu s číslem a případně přidejte novou sadu `next:true`.
+
+3. **Výchozí výběr (nepovinné).** Noví uživatelé mají předvybrané sady z řádku
+   `let sel = new Set(store.get('sw_sel', [...]))`. Kdo už aplikaci používá, má svůj výběr uložený
+   a novou sadu si zaškrtne sám.
+
+Slovo uvedené v `GROUPS`, které v `words` chybí, se tiše přeskočí.
+
+## Další úpravy
+
+- **Texty rozhraní:** v objektu `I18N`. Každý klíč musí být v `en` i `cs`.
+- **Barvy:** proměnné v `:root` na začátku CSS. Tmavý režim je definovaný dvakrát: jednou podle
+  systému (`prefers-color-scheme`) a jednou pro `data-theme="dark"`.
+- **Offline cache:** při větší změně souborů, které ukládá `sw.js` (`CORE`), je dobré zvýšit verzi
+  `CACHE = 'sight-words-v1'`. Staré cache se tím smažou. `index.html` se díky strategii
+  „nejdřív síť“ aktualizuje i bez toho.
+
+## Testy
+
+Po každém pushi se na GitHubu spustí automatické testy (záložka *Actions*, u commitu a v pull
+requestu se ukáže zelená fajfka nebo červený křížek). Testy běží v Chromiu na velikosti počítače
+i telefonu a kontrolují:
+
+- **data:** každé slovo ze sad existuje, má větu, tipy a platné SVG, je v nějaké sadě; české
+  a anglické texty mají stejné klíče,
+- **všechny tři hry** jdou dohrát do konce a připíšou se hvězdičky,
+- **„K opakování“:** chybné slovo se uloží, i po načtení stránky, a po správné odpovědi zmizí,
+- **jazyk** se přepne a zůstane,
+- **poškozená uložená data** aplikaci neshodí a záchranná síť funguje,
+- na stránce nejsou **chyby JavaScriptu** a nepřetéká do strany.
+
+Testy čtou stav hry přes `window.swTest`, který existuje jen s `?test` v adrese.
+
+Spuštění na počítači (potřeba Node.js a Python 3):
+
+```sh
+cd tests
+npm ci
+npx playwright install chromium   # jen poprvé
+npx playwright test
+```
+
+Hlas, zvuky a skutečné telefony testy nepokryjí. Na to je krátký
+[ruční kontrolní seznam](tests/RUCNI-KONTROLA.md).
+
+## Spuštění na počítači
+
+Stačí libovolný statický server ve složce projektu, například:
+
+```sh
+python3 -m http.server 8000
+```
+
+Pak otevřete <http://localhost:8000>. Soubor otevřený přímo z disku (`file://`) funguje taky, ale
+bez service workeru, takže offline režim ani instalace nepůjdou vyzkoušet.
+
+## Nasazení
+
+Cloudflare Workers (Workers Builds napojené na GitHub), Worker `sight-words`:
+
+- produkční větev `main`: každý push se nasadí automaticky,
+- ostatní větve: nahraje se zkušební verze (preview),
+- nastavení je v `wrangler.jsonc`, nic se nesestavuje, na web jdou soubory z kořene repa kromě
+  toho, co je v `.assetsignore`.
+
+Výsledek nasazení je vidět u commitu a v pull requestu jako kontrola „Workers Builds: sight-words“.
+
+## Jak vydávat změny
+
+1. Změna se udělá ve vlastní větvi, ne přímo v `main`.
+2. Cloudflare pro každou větev automaticky nahraje **zkušební verzi** (preview) na vlastní
+   adrese. Odkaz je u kontroly „Workers Builds“ v pull requestu.
+3. Počkat na zelenou fajfku testů a projít [ruční kontrolu](tests/RUCNI-KONTROLA.md) na
+   zkušební adrese v telefonu.
+4. Sloučit pull request do `main`. Tím se změna dostane k rodičům.
