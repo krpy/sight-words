@@ -1,0 +1,10 @@
+# soubory, které se na web nenahrávají
+.git
+.github
+.wrangler
+tests
+node_modules
+README.md
+wrangler.jsonc
+.assetsignore
+.gitignore

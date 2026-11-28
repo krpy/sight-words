@@ -1,0 +1,7 @@
+// Nastavení pro Cloudflare Workers: web je jen statické soubory z této složky.
+// Díky tomuto souboru funguje nasazení z main i zkušební verze (preview) z ostatních větví.
+{
+  "name": "sight-words",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "." }
+}

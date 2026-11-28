@@ -29,9 +29,11 @@ Vznikla pro spolužáky z jedné třídy. Sady slov proto odpovídají tomu, kdy
 | `sw.js` | Service worker pro offline režim. Když je připojení, načte nejnovější verzi, jinak uloženou kopii. Ukládá si i písmo Andika z Google Fonts. |
 | `manifest.webmanifest` | Název, barvy a ikony pro instalaci na plochu (PWA). |
 | `icon-*.png`, `apple-touch-icon.png` | Ikony aplikace. |
-| `_headers` | Hlavičky pro Cloudflare Pages: `index.html` a `sw.js` se necachují, takže se nová verze projeví hned. |
+| `_headers` | Hlavičky pro Cloudflare: `index.html` a `sw.js` se necachují, takže se nová verze projeví hned. |
 | `tests/` | Automatické testy (Playwright) a ruční kontrolní seznam. Vlastní `package.json` je schválně ve složce `tests/`, ne v kořeni, aby ho Cloudflare při nasazení neinstaloval. |
 | `.github/workflows/test.yml` | Spouští testy na GitHubu po každém pushi. |
+| `wrangler.jsonc` | Nastavení nasazení na Cloudflare Workers (web = statické soubory z kořene repa). |
+| `.assetsignore` | Co se na web nenahrává: testy, README, nastavení. |
 
 ## Jak je `index.html` uspořádaný
 
@@ -154,19 +156,20 @@ bez service workeru, takže offline režim ani instalace nepůjdou vyzkoušet.
 
 ## Nasazení
 
-Cloudflare Pages:
+Cloudflare Workers (Workers Builds napojené na GitHub), Worker `sight-words`:
 
-- produkční větev `main`
-- bez build příkazu
-- výstupní složka `/`
+- produkční větev `main`: každý push se nasadí automaticky,
+- ostatní větve: nahraje se zkušební verze (preview),
+- nastavení je v `wrangler.jsonc`, nic se nesestavuje, na web jdou soubory z kořene repa kromě
+  toho, co je v `.assetsignore`.
 
-Každý push do `main` se nasadí automaticky.
+Výsledek nasazení je vidět u commitu a v pull requestu jako kontrola „Workers Builds: sight-words“.
 
 ## Jak vydávat změny
 
 1. Změna se udělá ve vlastní větvi, ne přímo v `main`.
-2. Cloudflare Pages pro každou větev automaticky vytvoří **zkušební verzi** (preview) na vlastní
-   adrese, odkaz se objeví v pull requestu. Nastavovat v Cloudflare nic není potřeba.
+2. Cloudflare pro každou větev automaticky nahraje **zkušební verzi** (preview) na vlastní
+   adrese. Odkaz je u kontroly „Workers Builds“ v pull requestu.
 3. Počkat na zelenou fajfku testů a projít [ruční kontrolu](tests/RUCNI-KONTROLA.md) na
    zkušební adrese v telefonu.
 4. Sloučit pull request do `main`. Tím se změna dostane k rodičům.
