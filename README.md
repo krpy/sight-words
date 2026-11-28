@@ -8,8 +8,12 @@ Vznikla pro spolužáky z jedné třídy. Sady slov proto odpovídají tomu, kdy
 
 ## Co aplikace umí
 
-- **Přehled (Karty):** mřížka všech slov z vybraných sad. Po klepnutí na kartu zařízení slovo přečte nahlas.
-- **Výběr:** zaškrtnou se sady, které se mají procvičovat, a zvolí se počet slov na kolo (nebo „Vše“).
+Vzhled je ve stylu iPhonu (iOS), ve světlém i tmavém režimu. Dole je tlačítko **Začít** a přepínač
+**Hrát / Karty**.
+
+- **Hrát (hlavní obrazovka):** shora výběr hry (tři barevné dlaždice), pak sady slov (kapsle,
+  pod nimi slova, která budou ve hře) a nastavení: počet slov na kolo, obrázek hned, zvuky.
+- **Karty:** mřížka všech slov z vybraných sad. Po klepnutí na kartu zařízení slovo přečte nahlas.
 - **Tři hry:**
   1. **Čtení s rodičem:** dítě čte slovo a dospělý označí „Umí“ nebo „Ještě ne“. Obrázek se ukáže
      hned, nebo až po klepnutí (volba „Obrázek ukázat hned“).

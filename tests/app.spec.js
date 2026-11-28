@@ -42,11 +42,47 @@ test('data: sady, slova a texty do sebe sedí', async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('přehled: karty se zobrazí a stránka nepřetéká do strany', async ({ page }) => {
+test('všechny texty rozhraní jsou vyplněné v obou jazycích', async ({ page }) => {
   await open(page);
-  await expect(page.locator('#grid .card').first()).toBeVisible();
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  for (const l of ['en', 'cs']) {
+    await page.click(`#langSw [data-l=${l}]`);
+    const empty = await page.evaluate(() => [...document.querySelectorAll('[data-i]')].filter(el => !el.textContent.trim()).map(el => el.dataset.i));
+    expect(empty, `prázdné texty (${l})`).toEqual([]);
+  }
+});
+
+test('přehled: hlavní obrazovka i karty se zobrazí a stránka nepřetéká do strany', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('.mode')).toHaveCount(3);
+  await expect(page.locator('#start')).toBeEnabled();
+  let overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+  await page.click('#tabCards');
+  await expect(page.locator('#grid .card').first()).toBeVisible();
+  await expect(page.locator('#modes')).toBeHidden();
+  await page.click('#tabPlay');
+  await expect(page.locator('#modes')).toBeVisible();
+  await expect(page.locator('#grid')).toBeHidden();
+  await page.click('#tabCards');
+  overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('hlavní obrazovka: výběr hry, sady a text tlačítka Začít', async ({ page }) => {
+  await open(page);
+  await page.click('.mode[data-m=memo]');
+  await expect(page.locator('.mode[data-m=memo]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#startLbl')).toHaveText(/pairs/);
+  await page.click('.mode[data-m=read]');
+  await expect(page.locator('#startLbl')).toHaveText('Start · 8 words');
+  // vypnout všechny sady → Začít nejde
+  const on = page.locator('.chip[aria-pressed=true]');
+  while (await on.count()) await on.first().click();
+  await expect(page.locator('#start')).toBeDisabled();
+  await expect(page.locator('#poolWords')).toHaveText('—');
+  await page.click('.chip[data-id=s1]');
+  await expect(page.locator('#poolWords')).toContainText('see');
+  await expect(page.locator('#start')).toBeEnabled();
 });
 
 test('čtení s rodičem: kolo, hvězdičky a slova k opakování', async ({ page }) => {
@@ -82,7 +118,8 @@ test('chybné slovo se uloží do sady „K opakování“ i po načtení strán
   }
   await expect(page.locator('#stDone')).toBeVisible();
   await page.reload();
-  await expect(page.locator('.chip[data-id=miss]')).toContainText(session[0].w);
+  await expect(page.locator('.chip[data-id=miss]')).toHaveAttribute('title', new RegExp(`\\b${session[0].w}\\b`));
+  await expect(page.locator('#poolWords')).toContainText(session[0].w);
 });
 
 test('najdi slovo: kolo dojde do konce, špatná volba se zablokuje', async ({ page }) => {
@@ -122,11 +159,12 @@ test('pexeso: všechny dvojice jdou najít', async ({ page }) => {
 test('jazyk: přepnutí na češtinu zůstane i po načtení stránky', async ({ page }) => {
   await open(page);
   await page.click('#langSw [data-l=cs]');
-  await expect(page.locator('#start')).toHaveText('Začít');
+  await expect(page.locator('#startLbl')).toHaveText('Začít · 8 slov');
+  await expect(page.locator('h1 .h-play')).toHaveText('Co si dnes zahrajeme?');
   await page.reload();
-  await expect(page.locator('#start')).toHaveText('Začít');
+  await expect(page.locator('#startLbl')).toHaveText('Začít · 8 slov');
   await page.click('#langSw [data-l=en]');
-  await expect(page.locator('#start')).toHaveText('Start');
+  await expect(page.locator('#startLbl')).toHaveText('Start · 8 words');
 });
 
 test('poškozená nebo stará uložená data aplikaci neshodí', async ({ page }) => {
@@ -157,6 +195,6 @@ test('když aplikace přesto spadne, ukáže se tlačítko „Začít znovu“',
   page.errors = page.errors.filter(e => !e.includes('simulovaný pád'));
   await page.unroute('**/index.html*');
   await page.locator('#crash button').click();
-  await expect(page.locator('#grid .card').first()).toBeVisible();
+  await expect(page.locator('.mode').first()).toBeVisible();
   await expect(page.locator('#crash')).toHaveCount(0);
 });
