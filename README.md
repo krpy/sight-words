@@ -21,7 +21,8 @@ Vzhled je ve stylu iPhonu (iOS), ve světlém i tmavém režimu. Dole je tlačí
      nebo je zapnutý obrázek, hledá se slovo k obrázku. Dítě to zvládne samo.
   3. **Pexeso:** hledají se dvojice slovo + obrázek, nejvýš 6 dvojic. Hrát může 1 až 4 hráči
      (nastavení „Hráči“, ukáže se jen u pexesa). Kdo najde dvojici, hraje znovu, jinak je na tahu
-     další. Nahoře je tabulka skóre a rubové strany karet mají barvu hráče na tahu. Na konci se
+     další. Nahoře je tabulka skóre se zvýrazněným hráčem na tahu a při každé
+     změně hráče se na chvíli ukáže velké oznámení „Na tahu: Hráč 2“ v jeho barvě. Na konci se
      vyhlásí vítěz nebo remíza. Nastavení „Ukázat karty na“ (1–4 s, výchozí 1 s) určuje, jak dlouho
      zůstanou otočené karty, které k sobě nepatří; menší děti potřebují víc času. Každá otočená karta
      se slovem se přečte nahlas.

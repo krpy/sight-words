@@ -222,7 +222,10 @@ test('pexeso pro více hráčů: dvojice = hraje znovu, netrefa = další hráč
   await page.click(`.mc[data-k="${list[1][0]}"]`);
   await page.click(`.mc[data-k="${list[2][0]}"]`);
   await expect(page.locator('#memoPlayers .pl.cur')).toContainText('Player 2');
-  await expect(page.locator('#memo')).toHaveClass(/p2/);
+  await expect(page.locator('#memoPlayers .pl.cur')).toContainText('Turn');
+  await expect(page.locator('#turnToast')).toHaveText('Player 2’s turn');
+  await expect(page.locator('#turnToast')).toHaveClass(/show/);
+  await expect(page.locator('#memo')).not.toHaveClass(/p2/);   // karty nemění barvu
   // hráč 2 najde všechny zbývající dvojice → vyhraje
   for (const [a, b] of list.slice(1)) {
     await page.click(`.mc[data-k="${a}"]`);
