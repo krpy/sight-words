@@ -61,7 +61,7 @@ body.view-cards .wrap{max-width:1000px}
 /* hlavička */
 header{display:flex; align-items:center; justify-content:space-between; gap:10px}
 .seg{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); background:var(--fill); border-radius:9px; padding:2px}
-.seg button{border:0; background:transparent; font-size:13px; font-weight:600; padding:6px 12px; border-radius:7px; min-height:32px; cursor:pointer}
+.seg button{border:0; background:transparent; font-size:13px; font-weight:600; white-space:nowrap; padding:6px 12px; border-radius:7px; min-height:32px; cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--seg-on); box-shadow:0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)}
 .starTotal{display:inline-flex; align-items:center; gap:6px; background:var(--accent); color:var(--accent-ink); border-radius:999px; padding:6px 14px 6px 9px; font-weight:700; font-size:17px}
 .starTotal svg{width:22px; height:22px}
@@ -112,6 +112,7 @@ h2{margin:0; font-size:22px; line-height:28px; font-weight:700}
 .grow{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 16px 8px 0; min-height:52px; font-size:17px}
 .group > .grow:first-child{padding-left:16px}
 .grow .seg{width:188px; flex:none}
+.grow .seg button{padding-left:4px; padding-right:4px}
 .sw{cursor:pointer}
 .sw input{appearance:none; -webkit-appearance:none; width:51px; height:31px; border-radius:16px; background:#E9E9EA; position:relative; margin:0; flex:none; cursor:pointer; transition:background .2s}
 .sw input::after{content:''; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16); transition:transform .2s}
@@ -198,6 +199,7 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
 .speaker{flex:none; width:clamp(84px, 20vh, 150px); height:clamp(84px, 20vh, 150px); border-radius:50%; border:0; background:var(--accent); cursor:pointer; display:flex; align-items:center; justify-content:center; padding:0; box-shadow:0 8px 24px rgba(255,201,60,.45)}
 .speaker svg{width:52%; height:52%}
 .speaker.talk{animation:pulse .9s ease-in-out infinite}
+.speaker[hidden]{display:none}
 .fPic{flex:1 1 0; min-height:0; width:100%; display:flex; align-items:center; justify-content:center; background:var(--panel); border-radius:18px; overflow:hidden}
 .fPic[hidden]{display:none}
 .choices{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; width:min(560px,100%)}
@@ -207,6 +209,33 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
 
 /* pexeso */
 .memoInfo{margin:0; font-weight:600; color:var(--muted); text-align:center}
+.grow[hidden]{display:none}
+.names[hidden]{display:none}
+.names .grow{padding-left:0}
+.names .grow + .grow{border-top:1px solid var(--line)}
+.names label{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:15px; white-space:nowrap}
+.names label i{width:10px; height:10px; border-radius:50%; background:var(--pc)}
+.names input{flex:1; min-width:0; border:0; background:transparent; color:var(--ink); font:inherit; font-size:17px; text-align:right; padding:8px 0}
+.names input::placeholder{color:var(--muted); opacity:.7}
+/* pexeso pro více hráčů */
+.players{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:6px; width:min(560px,100%)}
+.players[hidden]{display:none}
+.pl{display:flex; flex-direction:column; align-items:center; gap:1px; padding:6px 4px 5px; border-radius:16px; background:var(--surface); box-shadow:inset 0 0 0 1.5px var(--line); transition:transform .2s, background .2s}
+.pl span{display:flex; align-items:center; gap:5px; font-size:13px; font-weight:600; white-space:nowrap}
+.pl i{width:10px; height:10px; border-radius:50%; background:var(--pc); flex:none}
+.pl b{font-size:22px; line-height:26px; font-weight:800; font-variant-numeric:tabular-nums}
+.pl.cur{background:var(--pc); color:var(--pc-ink); box-shadow:none; transform:scale(1.04)}
+.pl.cur i{background:var(--pc-ink)}
+@media (max-width:370px){ .pl span{font-size:11px; gap:3px} .pl i{width:8px; height:8px} }
+.p1{--pc:#FFC93C; --pc-ink:#1C1C1E} .p2{--pc:#0A6CDB; --pc-ink:#FFFFFF} .p3{--pc:#FF9F0A; --pc-ink:#1C1C1E} .p4{--pc:#248A3D; --pc-ink:#FFFFFF}
+.pl em{display:none; font-style:normal; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.3px}
+.pl.cur em{display:block}
+/* oznámení „na tahu“ při změně hráče */
+#stMemo{position:relative}
+.turnToast{position:absolute; left:50%; top:42%; transform:translate(-50%,-50%); z-index:6; background:var(--pc); color:var(--pc-ink); border-radius:999px; padding:7px 15px; font-size:14px; font-weight:700; white-space:nowrap; box-shadow:0 6px 18px rgba(0,0,0,.22); pointer-events:none; opacity:0; transition:opacity .25s}
+.turnToast.show{opacity:1}
+@keyframes toastIn{from{transform:translate(-50%,-50%) scale(.8)} to{transform:translate(-50%,-50%) scale(1)}}
+@media (prefers-reduced-motion: no-preference){ .turnToast.show{animation:toastIn .3s ease-out} }
 .memo{flex:1; min-height:0; width:100%; display:grid; gap:8px; grid-template-columns:repeat(var(--cols,3),minmax(0,1fr)); grid-template-rows:repeat(var(--rows,4),minmax(0,1fr))}
 .mc{position:relative; border:0; padding:0; background:none; cursor:pointer; perspective:700px; min-height:0}
 .mc .in{position:absolute; inset:0; transition:transform .35s; transform-style:preserve-3d}
@@ -310,6 +339,18 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
           <button data-n='5'>5</button><button data-n='8'>8</button><button data-n='10'>10</button><button data-n='all' data-i='all'>All</button>
         </div>
       </div>
+      <div class='grow' id='playersRow' hidden><span data-i='players'>Players</span>
+        <div class='seg' id='players' role='group' data-ia='players' aria-label='Players'>
+          <button data-p='1'>1</button><button data-p='2'>2</button><button data-p='3'>3</button><button data-p='4'>4</button>
+        </div>
+      </div>
+      <div class='names' id='nameRows' hidden></div>
+      <div class='grow' id='flipRow' hidden><span data-i='flipT'>Show cards for</span>
+        <div class='seg' id='flipSeg' role='group' data-ia='flipT' aria-label='Show cards for'>
+          <button data-s='1'>1 s</button><button data-s='2'>2 s</button><button data-s='3'>3 s</button><button data-s='4'>4 s</button>
+        </div>
+      </div>
+      <label class='grow sw' id='voiceRow'><span data-i='o_voice'></span><input type='checkbox' id='optVoice'></label>
       <label class='grow sw'><span data-i='o_pics'></span><input type='checkbox' id='optPics'></label>
       <label class='grow sw'><span data-i='o_sound'></span><input type='checkbox' id='optSound'></label>
     </div>
@@ -348,6 +389,8 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
     </div>
 
     <div class='stage' id='stMemo' hidden>
+      <div class='players' id='memoPlayers' hidden></div>
+      <div class='turnToast' id='turnToast' role='status' aria-live='polite'></div>
       <p class='memoInfo' id='memoInfo'></p>
       <div class='memo' id='memo'></div>
     </div>
@@ -416,6 +459,10 @@ const savedOpt = store.get('sw_opt');
 let opt = Object.assign({pics:false, sound:false, mode:'read'}, isObj(savedOpt) ? savedOpt : {});
 if(opt.v !== 2){ opt.sound = false; opt.v = 2; }          // zvuky výchozí vypnuté (i u dřívějších uživatelů)
 if(!['read','find','memo'].includes(opt.mode)) opt.mode = 'read';
+if(typeof opt.voice !== 'boolean') opt.voice = true;            // vyslovování slov, výchozí zapnuté
+if(![1,2,3,4].includes(opt.players)) opt.players = 1;          // počet hráčů v pexesu
+if(![1,2,3,4].includes(opt.flip)) opt.flip = 1;
+opt.names = (Array.isArray(opt.names) ? opt.names : []).slice(0,4).map(x=>typeof x==='string' ? x.slice(0,14) : '');   // jména hráčů v pexesu                // jak dlouho (s) zůstanou otočené karty, které k sobě nepatří
 let stars = Number(store.get('sw_stars', 0)); if(!Number.isFinite(stars) || stars < 0) stars = 0;
 function save(){ store.set('sw_sel',[...sel]); store.set('sw_n',howMany); store.set('sw_miss',miss); store.set('sw_opt',opt); store.set('sw_stars',stars); }
 
@@ -426,12 +473,14 @@ let lang = store.get('sw_lang', 'en'); if(lang!=='en' && lang!=='cs') lang = 'en
 const I18N = {
  en:{title:'Sight words with pictures', stars:'Stars collected', cards:'Cards', play:'Play',
   kicker:'Sight words', q0:'What shall we play today?', game:'Game', sets:'Word sets', inGame:'In the game', settings:'Settings', close:'Close',
-  nWords:n=>`${n} ${n===1?'word':'words'}`, startN:(k,memo)=>memo ? `Start · ${k} pairs` : `Start · ${k} ${k===1?'word':'words'}`,
+  nWords:n=>`${n} ${n===1?'word':'words'}`, startN:(k,memo,pl)=>memo ? `Start · ${k} pairs` + (pl>1 ? ` · ${pl} players` : '') : `Start · ${k} ${k===1?'word':'words'}`,
   per:'Words per round', all:'All',
   m_read:'Reading with a grown-up', m_read_d:'The child reads, you mark whether they know the word.',
   m_find:'Find the word', m_find_d:'The device says a word, the child finds it among three. Kids can play alone.', m_find_d2:'The child finds the word that matches the picture. Kids can play alone.',
   m_memo:'Memory game', m_memo_d:'Match each word with its picture (up to 6 pairs).',
-  o_pics:'Show picture right away', o_sound:'Sounds', start:'Start', sayTip:'Tap a card to hear how the word sounds.',
+  o_pics:'Show picture right away', o_sound:'Sound effects', o_voice:'Say words aloud', players:'Players', onTurn:'Turn', flipT:'Show cards for',
+  player:n=>`Player ${n}`, turn:nm=>`${nm}’s turn`, memoInfoM:(f,p)=>`Found ${f} of ${p}`,
+  winner:nm=>`${nm} wins!`, tie:'It’s a draw!', tieMsg:ns=>`${ns.join(' and ')} found the same number of pairs.`, names:'Player names', scores:'Pairs found: ', start:'Start', sayTip:'Tap a card to hear how the word sounds.',
   reveal:'Show picture', hide:'Hide picture', listen:'Listen', yes:'✓ Knows it', no:'✗ Not yet', replay:'Play the word again',
   again:'Practise the missed ones', newRound:'Play again', change:'Change selection',
   set:n=>`Set ${n}`, next:'Next week', review:'To practise', review_w:'words that were tricky',
@@ -449,12 +498,14 @@ const I18N = {
   d_memo:(p,m,low)=>`All ${p} pairs found in ${m} ${m===1?'move':'moves'}.`+(low?' Memory gets better with practice – try again?':'')},
  cs:{title:'Sight words s obrázky', stars:'Nasbírané hvězdičky', cards:'Karty', play:'Hrát',
   kicker:'Sight words', q0:'Co si dnes zahrajeme?', game:'Hra', sets:'Sady slov', inGame:'Ve hře budou', settings:'Nastavení', close:'Zavřít',
-  nWords:n=>`${n} ${plural(n)}`, startN:(k,memo)=>memo ? `Začít · ${k} ${pDvojic(k)}` : `Začít · ${k} ${plural(k)}`,
+  nWords:n=>`${n} ${plural(n)}`, startN:(k,memo,pl)=>memo ? `Začít · ${k} ${pDvojic(k)}` + (pl>1 ? ` · ${pl} hráči` : '') : `Začít · ${k} ${plural(k)}`,
   per:'Slov v kole', all:'Vše',
   m_read:'Čtení s rodičem', m_read_d:'Dítě čte, vy označujete, jestli slovo umí.',
   m_find:'Najdi slovo', m_find_d:'Telefon slovo řekne, dítě ho najde mezi třemi. Zvládne samo.', m_find_d2:'Dítě hledá slovo, které patří k obrázku. Zvládne samo.',
   m_memo:'Pexeso', m_memo_d:'Hledání dvojic slovo + obrázek (nejvýš 6 dvojic).',
-  o_pics:'Obrázek ukázat hned', o_sound:'Zvuky', start:'Začít', sayTip:'Klepněte na kartu a uslyšíte, jak se slovo čte.',
+  o_pics:'Obrázek ukázat hned', o_sound:'Zvukové efekty', o_voice:'Vyslovovat slova', players:'Hráči', onTurn:'Na tahu', flipT:'Ukázat karty na',
+  player:n=>`Hráč ${n}`, turn:nm=>`Na tahu: ${nm}`, memoInfoM:(f,p)=>`Nalezeno ${f} z ${p}`,
+  winner:nm=>`Vyhrává ${nm}!`, tie:'Remíza!', tieMsg:ns=>`Stejný počet dvojic: ${ns.join(' a ')}.`, names:'Jména hráčů', scores:'Nalezené dvojice: ', start:'Začít', sayTip:'Klepněte na kartu a uslyšíte, jak se slovo čte.',
   reveal:'Ukázat obrázek', hide:'Schovat obrázek', listen:'Poslechnout', yes:'✓ Umí', no:'✗ Ještě ne', replay:'Přehrát slovo znovu',
   again:'Zopakovat chybná', newRound:'Hrát znovu', change:'Změnit výběr',
   set:n=>`${n}. sada`, next:'Příští týden', review:'K opakování', review_w:'slova, která zatím nešla',
@@ -511,7 +562,13 @@ function renderSetup(){
   if(!miss.length) sel.delete('miss');
   const tick = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 12.5l5 5L20 6.5'/></svg>`;
   chips.innerHTML = groups().map(g=>`<button class='chip${g.id==='miss'?' miss':''}' data-id='${g.id}' aria-pressed='${sel.has(g.id)}' title='${gWhen(g)}: ${g.words.join(' · ')}'>${tick}${gName(g)}</button>`).join('');
-  $('modeDesc').textContent = T(opt.mode==='find' && !canSay ? 'm_find_d2' : 'm_'+opt.mode+'_d');
+  $('modeDesc').textContent = T(opt.mode==='find' && !voiceOn() ? 'm_find_d2' : 'm_'+opt.mode+'_d');
+  $('playersRow').hidden = opt.mode!=='memo';
+  renderNames(); $('flipRow').hidden = opt.mode!=='memo';
+  $('flipSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(Number(b.dataset.s)===opt.flip)));
+  $('players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(Number(b.dataset.p)===opt.players)));
+  $('voiceRow').hidden = !canSay; $('optVoice').checked = opt.voice;
+  $('say').hidden = !voiceOn(); $('sayTip').hidden = !voiceOn();
   seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.n===String(howMany))));
   modes.querySelectorAll('.mode').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.m===opt.mode)));
   $('optPics').checked = !!opt.pics; $('optSound').checked = !!opt.sound;
@@ -528,9 +585,20 @@ function renderSetup(){
     text = T('sumRead')(n,k);
   }
   $('summary').textContent = text;
-  $('startLbl').textContent = ok ? T('startN')(k, opt.mode==='memo') : T('start');
+  $('startLbl').textContent = ok ? T('startN')(k, opt.mode==='memo', opt.players) : T('start');
   $('start').disabled = !ok;
 }
+let namesKey = '';
+function renderNames(){
+  const box = $('nameRows'), show = opt.mode==='memo' && opt.players > 1;
+  box.hidden = !show;
+  const key = show ? opt.players + lang : '';
+  if(key === namesKey) return;
+  namesKey = key;
+  box.innerHTML = show ? Array.from({length: opt.players}, (_,k)=>`<div class='grow p${k+1}'><label for='pname${k}'><i></i>${T('player')(k+1)}</label><input id='pname${k}' data-k='${k}' type='text' maxlength='14' autocomplete='off' enterkeyhint='done' placeholder='${T('player')(k+1)}' value='${esc(opt.names[k] || '')}'></div>`).join('') : '';
+}
+$('nameRows').oninput = e=>{ const el = e.target.closest('input'); if(!el) return; opt.names[Number(el.dataset.k)] = el.value.slice(0,14); save(); };
+$('nameRows').onkeydown = e=>{ if(e.key==='Enter') e.target.blur(); };
 function renderGrid(){
   const p = pool();
   if(!p.length){ grid.innerHTML = `<p class='empty'>${T('empty')}</p>`; return; }
@@ -540,6 +608,9 @@ chips.onclick = e=>{ const b = e.target.closest('.chip'); if(!b) return; const i
 seg.onclick = e=>{ const b = e.target.closest('button'); if(!b) return; howMany = b.dataset.n==='all' ? 'all' : Number(b.dataset.n); save(); renderSetup(); };
 modes.onclick = e=>{ const b = e.target.closest('.mode'); if(!b) return; opt.mode = b.dataset.m; save(); renderSetup(); };
 $('optPics').onchange = ()=>{ opt.pics = $('optPics').checked; save(); };
+$('optVoice').onchange = ()=>{ opt.voice = $('optVoice').checked; save(); renderSetup(); if(voiceOn()) say('hello'); };
+$('flipSeg').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; opt.flip = Number(b.dataset.s); save(); renderSetup(); };
+$('players').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; opt.players = Number(b.dataset.p); save(); renderSetup(); };
 $('optSound').onchange = ()=>{ opt.sound = $('optSound').checked; save(); if(opt.sound) play('ok'); };
 
 // ---------- hvězdičky ----------
@@ -577,8 +648,9 @@ function play(kind){
 
 // ---------- výslovnost (hlas zařízení) ----------
 const canSay = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined';
+const voiceOn = ()=>canSay && opt.voice;   // zařízení umí mluvit a vyslovování je zapnuté
 function say(text, onEnd){
-  if(!canSay){ if(onEnd) onEnd(); return; }
+  if(!voiceOn()){ if(onEnd) onEnd(); return; }
   try{
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -590,7 +662,7 @@ function say(text, onEnd){
     speechSynthesis.speak(u);
   }catch(e){ if(onEnd) onEnd(); }
 }
-if(canSay){ $('say').hidden = false; $('sayTip').hidden = false; try{ speechSynthesis.getVoices(); }catch(e){} }
+if(canSay){ try{ speechSynthesis.getVoices(); }catch(e){} }
 
 grid.onclick = e=>{ const c = e.target.closest('.card'); if(c) say(c.dataset.w); };
 
@@ -708,7 +780,7 @@ function finishRound(){
     : T('m_low')(okCount, n);
   showDone(tier, perfect, msg, missed.map(x=>x.w));
 }
-function showDone(tier, perfect, msg, missedWords){
+function showDone(tier, perfect, msg, missedWords, title, note){
   const earned = tier==='great' ? 3 : (tier==='soso' ? 2 : 1);
   stars += earned; save(); updateStars(true);
   enterStage('stDone');
@@ -716,12 +788,12 @@ function showDone(tier, perfect, msg, missedWords){
   d.classList.remove('great','soso','low'); d.classList.add(tier);
   $('mascot').innerHTML = bee(tier);
   $('doneStars').innerHTML = [0,1,2].map(k=>STAR(k<earned ? '' : 'off')).join('');
-  $('doneTitle').textContent = tier==='great'
+  $('doneTitle').textContent = title ? title : tier==='great'
     ? (perfect ? pick(T('great')) : pick(T('good')))
     : tier==='soso' ? pick(T('soso'))
     : pick(T('low'));
   $('doneMsg').textContent = msg;
-  $('doneList').textContent = missedWords.length ? T('stillPractise') + missedWords.join(', ') : '';
+  $('doneList').textContent = note || (missedWords.length ? T('stillPractise') + missedWords.join(', ') : '');
   const again = $('again'), nr = $('newRound');
   again.style.display = missedWords.length ? '' : 'none';
   nr.className = missedWords.length ? 'btn' : 'btn primary';
@@ -760,7 +832,7 @@ $('no').onclick = ()=>markRead(false);
 // ---------- 2) najdi slovo ----------
 let tries = 0;
 function sayFind(){
-  const x = session[i]; if(!x || !canSay) return;
+  const x = session[i]; if(!x || !voiceOn()) return;
   const sp = $('fPlay'); sp.classList.add('talk');
   say(x.w, ()=>sp.classList.remove('talk'));
 }
@@ -770,12 +842,12 @@ function showFind(){
   const opts = mix([x, ...others]);
   $('fChoices').innerHTML = opts.map(o=>`<button class='choice' data-w='${o.w}'>${o.w}</button>`).join('');
   $('fDots').innerHTML = dotsHtml();
-  const showPic = !canSay || opt.pics;
+  const showPic = !voiceOn() || opt.pics;
   $('fPic').hidden = !showPic;
   $('fPic').innerHTML = showPic ? fixSvg(x.svg, 'f') : '';
-  $('fPlay').hidden = !canSay;
-  $('fHint').textContent = canSay ? T('h_find') : T('h_find2');
-  if(canSay) later(sayFind, 380);
+  $('fPlay').hidden = !voiceOn();
+  $('fHint').textContent = voiceOn() ? T('h_find') : T('h_find2');
+  if(voiceOn()) later(sayFind, 380);
 }
 $('fPlay').onclick = sayFind;
 $('fChoices').onclick = e=>{
@@ -792,7 +864,7 @@ $('fChoices').onclick = e=>{
     tries++;
     b.classList.add('wrong'); b.disabled = true;
     play('no');
-    if(canSay) later(sayFind, 450);
+    if(voiceOn()) later(sayFind, 450);
   }
 };
 
@@ -801,13 +873,32 @@ let memo = {cards:[], open:[], moves:0, pairs:0, found:0, lock:false};
 function startMemo(){
   const ws = mix(uniq(pool())).slice(0, memoPairs());
   if(ws.length < 2) return;
-  memo = {cards: mix(ws.flatMap(x=>[{w:x.w, t:'w'}, {w:x.w, t:'p'}])), open:[], moves:0, pairs:ws.length, found:0, lock:false};
+  const n = opt.players;
+  memo = {cards: mix(ws.flatMap(x=>[{w:x.w, t:'w'}, {w:x.w, t:'p'}])), open:[], moves:0, pairs:ws.length, found:0, lock:false,
+          players:n, cur:0, score:Array(n).fill(0)};
   fx.innerHTML = '';
   enterStage('stMemo');
   $('memo').innerHTML = memo.cards.map((c,k)=>`<button class='mc' data-k='${k}' aria-label='${T('card')(k+1)}'><span class='in'><span class='b'>${STAR()}</span><span class='f ${c.t}'>${c.t==='w' ? `<span>${c.w}</span>` : fixSvg(byW[c.w].svg, 'm'+k)}</span></span></button>`).join('');
   memoInfo(); layoutMemo();
+  if(n > 1) turnToast();
 }
-function memoInfo(){ $('memoInfo').textContent = T('memoInfo')(memo.found, memo.pairs, memo.moves); }
+const esc = t=>String(t).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pName = k=>(opt.names[k] || '').trim() || T('player')(k+1);   // jméno hráče, jinak „Hráč N“
+let toastTimer = 0;
+function turnToast(){   // krátké oznámení v barvě hráče, kdo je na tahu
+  const t = $('turnToast');
+  t.className = 'turnToast p' + (memo.cur + 1);
+  t.textContent = T('turn')(pName(memo.cur));
+  void t.offsetWidth; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 1500);
+}
+function memoInfo(){
+  const multi = memo.players > 1;
+  $('memoPlayers').hidden = !multi;
+  if(!multi){ $('memoInfo').textContent = T('memoInfo')(memo.found, memo.pairs, memo.moves); return; }
+  $('memoPlayers').innerHTML = memo.score.map((sc,k)=>`<div class='pl p${k+1}${k===memo.cur?' cur':''}'${k===memo.cur?" aria-current='true'":''}><span><i></i>${esc(pName(k))}</span><b>${sc}</b><em>▼ ${T('onTurn')}</em></div>`).join('');
+  $('memoInfo').textContent = T('turn')(pName(memo.cur)) + ' · ' + T('memoInfoM')(memo.found, memo.pairs);
+}
 function layoutMemo(){
   const el = $('memo'), n = memo.cards.length;
   const W = el.clientWidth || window.innerWidth, H = el.clientHeight || window.innerHeight * .7;
@@ -826,7 +917,7 @@ $('memo').onclick = e=>{
   if(b.classList.contains('open') || b.classList.contains('done') || b.classList.contains('gone')) return;
   const k = Number(b.dataset.k);
   b.classList.add('open'); memo.open.push(k); play('flip');
-  if(memo.cards[k].t === 'w' && memo.open.length === 1) say(memo.cards[k].w);
+  if(memo.cards[k].t === 'w') say(memo.cards[k].w);          // slovo se přečte u první i druhé karty
   if(memo.open.length < 2) return;
   memo.moves++; memoInfo();
   const [a, c] = memo.open, A = memo.cards[a], C = memo.cards[c], els = $('memo').children;
@@ -834,8 +925,8 @@ $('memo').onclick = e=>{
   if(A.w === C.w){
     later(()=>{
       els[a].classList.replace('open','done'); els[c].classList.replace('open','done');
-      memo.open = []; memo.found++; memo.lock = false;
-      play('ok'); say(A.w); memoInfo();
+      memo.open = []; memo.found++; memo.score[memo.cur]++; memo.lock = false;   // dvojice → hraje znovu
+      play('ok'); if(C.t !== 'w') say(A.w); memoInfo();     // dvojice: zopakovat slovo, pokud ho druhá karta právě neřekla
       const ea = els[a], ec = els[c];
       setTimeout(()=>{ ea.classList.add('gone'); ec.classList.add('gone'); }, reduce ? 200 : 700);
       if(memo.found === memo.pairs) later(finishMemo, 1300);
@@ -844,11 +935,19 @@ $('memo').onclick = e=>{
     later(()=>{
       els[a].classList.remove('open'); els[c].classList.remove('open');
       memo.open = []; memo.lock = false;
-    }, 1150);
+      if(memo.players > 1){ memo.cur = (memo.cur + 1) % memo.players; memoInfo(); turnToast(); }   // netrefa → další hráč
+    }, opt.flip * 1000);
   }
 };
 function finishMemo(){
   const p = memo.pairs, m = memo.moves;
+  if(memo.players > 1){
+    const best = Math.max(...memo.score), win = memo.score.map((sc,k)=>sc===best ? k+1 : 0).filter(Boolean);
+    const title = win.length===1 ? T('winner')(pName(win[0]-1)) : T('tie');
+    const msg = win.length===1 ? '' : T('tieMsg')(win.map(n=>pName(n-1)));
+    const list = T('scores') + memo.score.map((sc,k)=>`${pName(k)}: ${sc}`).join(' · ');
+    return showDone('great', false, msg, [], title, list);
+  }
   const tier = m <= Math.ceil(p * 1.6) ? 'great' : (m <= Math.ceil(p * 2.5) ? 'soso' : 'low');
   const msg = T('d_memo')(p, m, tier==='low');
   showDone(tier, m === p, msg, []);
@@ -864,13 +963,13 @@ tabP.onclick = ()=>setView('play');
 $('closeBtn').onclick = exitPlay;
 
 
-$('langSw').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; lang = b.dataset.l; store.set('sw_lang', lang); applyLang(); renderSetup(); renderGrid(); if(document.body.classList.contains('playing') && !$('stRead').hidden && session[i]) showRead(); if(!$('stFind').hidden && session[i]) $('fHint').textContent = canSay ? T('h_find') : T('h_find2'); if(!$('stMemo').hidden) memoInfo(); };
+$('langSw').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; lang = b.dataset.l; store.set('sw_lang', lang); applyLang(); renderSetup(); renderGrid(); if(document.body.classList.contains('playing') && !$('stRead').hidden && session[i]) showRead(); if(!$('stFind').hidden && session[i]) $('fHint').textContent = voiceOn() ? T('h_find') : T('h_find2'); if(!$('stMemo').hidden) memoInfo(); };
 applyLang();
 updateStars(false);
 renderSetup(); renderGrid();
 window.swReady = true;
 // jen pro automatické testy (adresa s ?test): přístup ke stavu hry
-if(/[?&]test\b/.test(location.search)) window.swTest = ()=>({GROUPS, words, I18N, session, i, memo});
+if(/[?&]test\b/.test(location.search)) window.swTest = ()=>({GROUPS, words, I18N, session, i, memo, opt});
 }
 </script>
 <script>if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }</script>

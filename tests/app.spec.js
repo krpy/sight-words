@@ -198,3 +198,141 @@ test('když aplikace přesto spadne, ukáže se tlačítko „Začít znovu“',
   await expect(page.locator('.mode').first()).toBeVisible();
   await expect(page.locator('#crash')).toHaveCount(0);
 });
+
+test('pexeso pro více hráčů: dvojice = hraje znovu, netrefa = další hráč, na konci vítěz', async ({ page }) => {
+  await open(page);
+  await page.click('.mode[data-m=memo]');
+  await expect(page.locator('#playersRow')).toBeVisible();
+  await page.click('#players [data-p="3"]');
+  await expect(page.locator('#startLbl')).toContainText('3 players');
+  await page.click('#start');
+  await expect(page.locator('#memoPlayers .pl')).toHaveCount(3);
+  await expect(page.locator('#memoPlayers .pl.cur')).toContainText('Player 1');
+  const { memo } = await state(page);
+  const pairs = {};
+  memo.cards.forEach((c, k) => (pairs[c.w] = pairs[c.w] || []).push(k));
+  const list = Object.values(pairs);
+  // hráč 1 najde dvojici → hraje dál
+  await page.click(`.mc[data-k="${list[0][0]}"]`);
+  await page.click(`.mc[data-k="${list[0][1]}"]`);
+  await expect(page.locator(`.mc[data-k="${list[0][0]}"]`)).toHaveClass(/done/);
+  await expect(page.locator('#memoPlayers .pl.cur')).toContainText('Player 1');
+  await expect(page.locator('#memoPlayers .pl.p1 b')).toHaveText('1');
+  // hráč 1 netrefí → na tahu hráč 2
+  await page.click(`.mc[data-k="${list[1][0]}"]`);
+  await page.click(`.mc[data-k="${list[2][0]}"]`);
+  await expect(page.locator('#memoPlayers .pl.cur')).toContainText('Player 2');
+  await expect(page.locator('#memoPlayers .pl.cur')).toContainText('Turn');
+  await expect(page.locator('#turnToast')).toHaveText('Player 2’s turn');
+  await expect(page.locator('#turnToast')).toHaveClass(/show/);
+  await expect(page.locator('#memo')).not.toHaveClass(/p2/);   // karty nemění barvu
+  // hráč 2 najde všechny zbývající dvojice → vyhraje
+  for (const [a, b] of list.slice(1)) {
+    await page.click(`.mc[data-k="${a}"]`);
+    await page.click(`.mc[data-k="${b}"]`);
+    await expect(page.locator(`.mc[data-k="${a}"]`)).toHaveClass(/done/);
+  }
+  await expect(page.locator('#stDone')).toBeVisible();
+  await expect(page.locator('#doneTitle')).toHaveText('Player 2 wins!');
+  await expect(page.locator('#doneList')).toContainText(`Player 1: 1 · Player 2: ${list.length - 1} · Player 3: 0`);
+});
+
+test('pexeso: počet hráčů se ukazuje jen u pexesa a zůstane uložený', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#playersRow')).toBeHidden();
+  await page.click('.mode[data-m=memo]');
+  await page.click('#players [data-p="2"]');
+  await page.reload();
+  await expect(page.locator('#players [data-p="2"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('.mode[data-m=read]');
+  await expect(page.locator('#playersRow')).toBeHidden();
+});
+
+test('vyslovování slov jde vypnout: nic se nečte a Najdi slovo ukáže obrázek', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__said = [];
+    const orig = window.speechSynthesis && speechSynthesis.speak.bind(speechSynthesis);
+    if (window.speechSynthesis) speechSynthesis.speak = u => { window.__said.push(u.text); };
+  });
+  await open(page);
+  const voice = page.locator('#optVoice');
+  await expect(voice).toBeChecked();
+  await page.locator('#voiceRow').click();
+  await expect(voice).not.toBeChecked();
+  await page.evaluate(() => { window.__said = []; });
+  // karty: klepnutí nic neřekne, tip se schová
+  await page.click('#tabCards');
+  await expect(page.locator('#sayTip')).toBeHidden();
+  await page.locator('#grid .card').first().click();
+  // najdi slovo: obrázek místo reproduktoru
+  await page.click('#tabPlay');
+  await page.click('.mode[data-m=find]');
+  await expect(page.locator('#modeDesc')).toContainText('picture');
+  await page.click('#start');
+  await expect(page.locator('#fPic')).toBeVisible();
+  await expect(page.locator('#fPlay')).toBeHidden();
+  await page.waitForTimeout(600);
+  expect(await page.evaluate(() => window.__said)).toEqual([]);
+  // nastavení zůstane i po načtení
+  await page.reload();
+  await expect(page.locator('#optVoice')).not.toBeChecked();
+});
+
+test('pexeso: slovo se přečte u první i druhé karty a karty zůstanou otočené podle nastavení', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__said = [];
+    if (window.speechSynthesis) speechSynthesis.speak = u => { window.__said.push(u.text); };
+  });
+  await open(page);
+  await page.click('.mode[data-m=memo]');
+  await expect(page.locator('#flipRow')).toBeVisible();
+  await page.click('#flipSeg [data-s="3"]');
+  await page.click('#start');
+  const { memo } = await state(page);
+  const words = memo.cards.map((c, k) => ({ ...c, k })).filter(c => c.t === 'w');
+  // dvě různá slova (dvě karty se slovem) → obě se přečtou
+  await page.evaluate(() => { window.__said = []; });
+  await page.click(`.mc[data-k="${words[0].k}"]`);
+  await page.click(`.mc[data-k="${words[1].k}"]`);
+  await expect.poll(() => page.evaluate(() => window.__said)).toEqual([words[0].w, words[1].w]);
+  // nastaveno 3 s: po 2 s jsou karty pořád otočené, po 3,5 s už ne
+  await page.waitForTimeout(2000);
+  await expect(page.locator(`.mc[data-k="${words[0].k}"]`)).toHaveClass(/open/);
+  await page.waitForTimeout(1500);
+  await expect(page.locator(`.mc[data-k="${words[0].k}"]`)).not.toHaveClass(/open/);
+  // nastavení zůstane uložené
+  await page.click('#closeBtn');
+  await page.reload();
+  await expect(page.locator('#flipSeg [data-s="3"]')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('pexeso: jména hráčů jdou změnit a ukážou se ve hře i na konci', async ({ page }) => {
+  await open(page);
+  await page.click('.mode[data-m=memo]');
+  await expect(page.locator('#nameRows')).toBeHidden();          // jeden hráč → bez jmen
+  await page.click('#players [data-p="2"]');
+  await expect(page.locator('#nameRows input')).toHaveCount(2);
+  await page.fill('#pname0', 'Anna');
+  await page.fill('#pname1', '<b>Tom</b>');                     // nesmí se vložit jako HTML
+  await page.reload();
+  await expect(page.locator('#pname0')).toHaveValue('Anna');
+  await page.click('#start');
+  await expect(page.locator('#memoPlayers .pl.p1')).toContainText('Anna');
+  await expect(page.locator('#memoPlayers .pl.p2')).toContainText('<b>Tom</b>');
+  await expect(page.locator('#turnToast')).toHaveText('Anna’s turn');
+  const { memo } = await state(page);
+  const pairs = {};
+  memo.cards.forEach((c, k) => (pairs[c.w] = pairs[c.w] || []).push(k));
+  for (const [a, b] of Object.values(pairs)) {
+    await page.click(`.mc[data-k="${a}"]`);
+    await page.click(`.mc[data-k="${b}"]`);
+    await expect(page.locator(`.mc[data-k="${a}"]`)).toHaveClass(/done/);
+  }
+  await expect(page.locator('#doneTitle')).toHaveText('Anna wins!');
+  await expect(page.locator('#doneList')).toContainText('Anna: ');
+  // prázdné jméno → zase „Player 2“
+  await page.click('#change');
+  await page.fill('#pname1', '');
+  await page.click('#start');
+  await expect(page.locator('#memoPlayers .pl.p2')).toContainText('Player 2');
+});

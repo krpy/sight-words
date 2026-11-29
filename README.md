@@ -19,7 +19,16 @@ Vzhled je ve stylu iPhonu (iOS), ve světlém i tmavém režimu. Dole je tlačí
      hned, nebo až po klepnutí (volba „Obrázek ukázat hned“).
   2. **Najdi slovo:** zařízení slovo řekne a dítě ho najde mezi třemi. Když zařízení neumí mluvit
      nebo je zapnutý obrázek, hledá se slovo k obrázku. Dítě to zvládne samo.
-  3. **Pexeso:** hledají se dvojice slovo + obrázek, nejvýš 6 dvojic.
+  3. **Pexeso:** hledají se dvojice slovo + obrázek, nejvýš 6 dvojic. Hrát může 1 až 4 hráči
+     (nastavení „Hráči“, ukáže se jen u pexesa). Při 2 a více hráčích se pod tím objeví políčka
+     na jména; prázdné políčko = „Hráč 1“ atd. Kdo najde dvojici, hraje znovu, jinak je na tahu
+     další. Nahoře je tabulka skóre se zvýrazněným hráčem na tahu a při každé
+     změně hráče se na chvíli ukáže velké oznámení „Na tahu: Hráč 2“ v jeho barvě. Na konci se
+     vyhlásí vítěz nebo remíza. Nastavení „Ukázat karty na“ (1–4 s, výchozí 1 s) určuje, jak dlouho
+     zůstanou otočené karty, které k sobě nepatří; menší děti potřebují víc času. Každá otočená karta
+     se slovem se přečte nahlas.
+- **Vyslovování slov:** nastavení „Vyslovovat slova“ (výchozí zapnuté). Když se vypne, aplikace
+  slova nečte nahlas nikde a „Najdi slovo“ se hraje podle obrázku. Hodí se, když už dítě slova umí.
 - **Hodnocení:** na konci kola se ukáže výsledek a dítě dostane hvězdičky. K tomu se objeví konfety
   a včelka. Zvuky se tvoří přímo v prohlížeči a ve výchozím stavu jsou vypnuté.
 - **K opakování:** slova, ve kterých dítě chybovalo, se přidají do zvláštní sady „K opakování“.
@@ -67,7 +76,7 @@ staré verze.
 | `sw_sel` | vybrané sady |
 | `sw_n` | počet slov na kolo |
 | `sw_miss` | slova k opakování |
-| `sw_opt` | nastavení: obrázek hned, zvuky, zvolená hra |
+| `sw_opt` | nastavení: zvolená hra, obrázek hned, zvukové efekty, vyslovování slov, počet a jména hráčů, doba otočení karet v pexesu |
 | `sw_stars` | počet nasbíraných hvězdiček |
 | `sw_lang` | jazyk rozhraní (`en` / `cs`) |
 
