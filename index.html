@@ -61,7 +61,7 @@ body.view-cards .wrap{max-width:1000px}
 /* hlavička */
 header{display:flex; align-items:center; justify-content:space-between; gap:10px}
 .seg{display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); background:var(--fill); border-radius:9px; padding:2px}
-.seg button{border:0; background:transparent; font-size:13px; font-weight:600; padding:6px 12px; border-radius:7px; min-height:32px; cursor:pointer}
+.seg button{border:0; background:transparent; font-size:13px; font-weight:600; white-space:nowrap; padding:6px 12px; border-radius:7px; min-height:32px; cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--seg-on); box-shadow:0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04)}
 .starTotal{display:inline-flex; align-items:center; gap:6px; background:var(--accent); color:var(--accent-ink); border-radius:999px; padding:6px 14px 6px 9px; font-weight:700; font-size:17px}
 .starTotal svg{width:22px; height:22px}
@@ -112,6 +112,7 @@ h2{margin:0; font-size:22px; line-height:28px; font-weight:700}
 .grow{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:8px 16px 8px 0; min-height:52px; font-size:17px}
 .group > .grow:first-child{padding-left:16px}
 .grow .seg{width:188px; flex:none}
+.grow .seg button{padding-left:4px; padding-right:4px}
 .sw{cursor:pointer}
 .sw input{appearance:none; -webkit-appearance:none; width:51px; height:31px; border-radius:16px; background:#E9E9EA; position:relative; margin:0; flex:none; cursor:pointer; transition:background .2s}
 .sw input::after{content:''; position:absolute; top:2px; left:2px; width:27px; height:27px; border-radius:50%; background:#fff; box-shadow:0 3px 8px rgba(0,0,0,.15), 0 1px 1px rgba(0,0,0,.16); transition:transform .2s}
@@ -329,6 +330,11 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
           <button data-p='1'>1</button><button data-p='2'>2</button><button data-p='3'>3</button><button data-p='4'>4</button>
         </div>
       </div>
+      <div class='grow' id='flipRow' hidden><span data-i='flipT'>Show cards for</span>
+        <div class='seg' id='flipSeg' role='group' data-ia='flipT' aria-label='Show cards for'>
+          <button data-s='1'>1 s</button><button data-s='2'>2 s</button><button data-s='3'>3 s</button><button data-s='4'>4 s</button>
+        </div>
+      </div>
       <label class='grow sw' id='voiceRow'><span data-i='o_voice'></span><input type='checkbox' id='optVoice'></label>
       <label class='grow sw'><span data-i='o_pics'></span><input type='checkbox' id='optPics'></label>
       <label class='grow sw'><span data-i='o_sound'></span><input type='checkbox' id='optSound'></label>
@@ -439,6 +445,7 @@ if(opt.v !== 2){ opt.sound = false; opt.v = 2; }          // zvuky výchozí vyp
 if(!['read','find','memo'].includes(opt.mode)) opt.mode = 'read';
 if(typeof opt.voice !== 'boolean') opt.voice = true;            // vyslovování slov, výchozí zapnuté
 if(![1,2,3,4].includes(opt.players)) opt.players = 1;          // počet hráčů v pexesu
+if(![1,2,3,4].includes(opt.flip)) opt.flip = 1;                // jak dlouho (s) zůstanou otočené karty, které k sobě nepatří
 let stars = Number(store.get('sw_stars', 0)); if(!Number.isFinite(stars) || stars < 0) stars = 0;
 function save(){ store.set('sw_sel',[...sel]); store.set('sw_n',howMany); store.set('sw_miss',miss); store.set('sw_opt',opt); store.set('sw_stars',stars); }
 
@@ -454,7 +461,7 @@ const I18N = {
   m_read:'Reading with a grown-up', m_read_d:'The child reads, you mark whether they know the word.',
   m_find:'Find the word', m_find_d:'The device says a word, the child finds it among three. Kids can play alone.', m_find_d2:'The child finds the word that matches the picture. Kids can play alone.',
   m_memo:'Memory game', m_memo_d:'Match each word with its picture (up to 6 pairs).',
-  o_pics:'Show picture right away', o_sound:'Sound effects', o_voice:'Say words aloud', players:'Players',
+  o_pics:'Show picture right away', o_sound:'Sound effects', o_voice:'Say words aloud', players:'Players', flipT:'Show cards for',
   player:n=>`Player ${n}`, turn:n=>`Player ${n}’s turn`, memoInfoM:(f,p)=>`Found ${f} of ${p}`,
   winner:n=>`Player ${n} wins!`, tie:'It’s a draw!', tieMsg:ns=>`Players ${ns.join(' and ')} found the same number of pairs.`, scores:'Pairs found: ', start:'Start', sayTip:'Tap a card to hear how the word sounds.',
   reveal:'Show picture', hide:'Hide picture', listen:'Listen', yes:'✓ Knows it', no:'✗ Not yet', replay:'Play the word again',
@@ -479,7 +486,7 @@ const I18N = {
   m_read:'Čtení s rodičem', m_read_d:'Dítě čte, vy označujete, jestli slovo umí.',
   m_find:'Najdi slovo', m_find_d:'Telefon slovo řekne, dítě ho najde mezi třemi. Zvládne samo.', m_find_d2:'Dítě hledá slovo, které patří k obrázku. Zvládne samo.',
   m_memo:'Pexeso', m_memo_d:'Hledání dvojic slovo + obrázek (nejvýš 6 dvojic).',
-  o_pics:'Obrázek ukázat hned', o_sound:'Zvukové efekty', o_voice:'Vyslovovat slova', players:'Hráči',
+  o_pics:'Obrázek ukázat hned', o_sound:'Zvukové efekty', o_voice:'Vyslovovat slova', players:'Hráči', flipT:'Ukázat karty na',
   player:n=>`Hráč ${n}`, turn:n=>`Na tahu: Hráč ${n}`, memoInfoM:(f,p)=>`Nalezeno ${f} z ${p}`,
   winner:n=>`Vyhrává Hráč ${n}!`, tie:'Remíza!', tieMsg:ns=>`Hráči ${ns.join(' a ')} našli stejně dvojic.`, scores:'Nalezené dvojice: ', start:'Začít', sayTip:'Klepněte na kartu a uslyšíte, jak se slovo čte.',
   reveal:'Ukázat obrázek', hide:'Schovat obrázek', listen:'Poslechnout', yes:'✓ Umí', no:'✗ Ještě ne', replay:'Přehrát slovo znovu',
@@ -539,7 +546,8 @@ function renderSetup(){
   const tick = `<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 12.5l5 5L20 6.5'/></svg>`;
   chips.innerHTML = groups().map(g=>`<button class='chip${g.id==='miss'?' miss':''}' data-id='${g.id}' aria-pressed='${sel.has(g.id)}' title='${gWhen(g)}: ${g.words.join(' · ')}'>${tick}${gName(g)}</button>`).join('');
   $('modeDesc').textContent = T(opt.mode==='find' && !voiceOn() ? 'm_find_d2' : 'm_'+opt.mode+'_d');
-  $('playersRow').hidden = opt.mode!=='memo';
+  $('playersRow').hidden = opt.mode!=='memo'; $('flipRow').hidden = opt.mode!=='memo';
+  $('flipSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(Number(b.dataset.s)===opt.flip)));
   $('players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(Number(b.dataset.p)===opt.players)));
   $('voiceRow').hidden = !canSay; $('optVoice').checked = opt.voice;
   $('say').hidden = !voiceOn(); $('sayTip').hidden = !voiceOn();
@@ -572,6 +580,7 @@ seg.onclick = e=>{ const b = e.target.closest('button'); if(!b) return; howMany 
 modes.onclick = e=>{ const b = e.target.closest('.mode'); if(!b) return; opt.mode = b.dataset.m; save(); renderSetup(); };
 $('optPics').onchange = ()=>{ opt.pics = $('optPics').checked; save(); };
 $('optVoice').onchange = ()=>{ opt.voice = $('optVoice').checked; save(); renderSetup(); if(voiceOn()) say('hello'); };
+$('flipSeg').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; opt.flip = Number(b.dataset.s); save(); renderSetup(); };
 $('players').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; opt.players = Number(b.dataset.p); save(); renderSetup(); };
 $('optSound').onchange = ()=>{ opt.sound = $('optSound').checked; save(); if(opt.sound) play('ok'); };
 
@@ -870,7 +879,7 @@ $('memo').onclick = e=>{
   if(b.classList.contains('open') || b.classList.contains('done') || b.classList.contains('gone')) return;
   const k = Number(b.dataset.k);
   b.classList.add('open'); memo.open.push(k); play('flip');
-  if(memo.cards[k].t === 'w' && memo.open.length === 1) say(memo.cards[k].w);
+  if(memo.cards[k].t === 'w') say(memo.cards[k].w);          // slovo se přečte u první i druhé karty
   if(memo.open.length < 2) return;
   memo.moves++; memoInfo();
   const [a, c] = memo.open, A = memo.cards[a], C = memo.cards[c], els = $('memo').children;
@@ -879,7 +888,7 @@ $('memo').onclick = e=>{
     later(()=>{
       els[a].classList.replace('open','done'); els[c].classList.replace('open','done');
       memo.open = []; memo.found++; memo.score[memo.cur]++; memo.lock = false;   // dvojice → hraje znovu
-      play('ok'); say(A.w); memoInfo();
+      play('ok'); if(C.t !== 'w') say(A.w); memoInfo();     // dvojice: zopakovat slovo, pokud ho druhá karta právě neřekla
       const ea = els[a], ec = els[c];
       setTimeout(()=>{ ea.classList.add('gone'); ec.classList.add('gone'); }, reduce ? 200 : 700);
       if(memo.found === memo.pairs) later(finishMemo, 1300);
@@ -889,7 +898,7 @@ $('memo').onclick = e=>{
       els[a].classList.remove('open'); els[c].classList.remove('open');
       memo.open = []; memo.lock = false;
       if(memo.players > 1){ memo.cur = (memo.cur + 1) % memo.players; memoInfo(); }   // netrefa → další hráč
-    }, 1150);
+    }, opt.flip * 1000);
   }
 };
 function finishMemo(){

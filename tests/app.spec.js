@@ -274,3 +274,31 @@ test('vyslovování slov jde vypnout: nic se nečte a Najdi slovo ukáže obráz
   await page.reload();
   await expect(page.locator('#optVoice')).not.toBeChecked();
 });
+
+test('pexeso: slovo se přečte u první i druhé karty a karty zůstanou otočené podle nastavení', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__said = [];
+    if (window.speechSynthesis) speechSynthesis.speak = u => { window.__said.push(u.text); };
+  });
+  await open(page);
+  await page.click('.mode[data-m=memo]');
+  await expect(page.locator('#flipRow')).toBeVisible();
+  await page.click('#flipSeg [data-s="3"]');
+  await page.click('#start');
+  const { memo } = await state(page);
+  const words = memo.cards.map((c, k) => ({ ...c, k })).filter(c => c.t === 'w');
+  // dvě různá slova (dvě karty se slovem) → obě se přečtou
+  await page.evaluate(() => { window.__said = []; });
+  await page.click(`.mc[data-k="${words[0].k}"]`);
+  await page.click(`.mc[data-k="${words[1].k}"]`);
+  await expect.poll(() => page.evaluate(() => window.__said)).toEqual([words[0].w, words[1].w]);
+  // nastaveno 3 s: po 2 s jsou karty pořád otočené, po 3,5 s už ne
+  await page.waitForTimeout(2000);
+  await expect(page.locator(`.mc[data-k="${words[0].k}"]`)).toHaveClass(/open/);
+  await page.waitForTimeout(1500);
+  await expect(page.locator(`.mc[data-k="${words[0].k}"]`)).not.toHaveClass(/open/);
+  // nastavení zůstane uložené
+  await page.click('#closeBtn');
+  await page.reload();
+  await expect(page.locator('#flipSeg [data-s="3"]')).toHaveAttribute('aria-pressed', 'true');
+});
