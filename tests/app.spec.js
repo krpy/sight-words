@@ -305,3 +305,34 @@ test('pexeso: slovo se přečte u první i druhé karty a karty zůstanou otoče
   await page.reload();
   await expect(page.locator('#flipSeg [data-s="3"]')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('pexeso: jména hráčů jdou změnit a ukážou se ve hře i na konci', async ({ page }) => {
+  await open(page);
+  await page.click('.mode[data-m=memo]');
+  await expect(page.locator('#nameRows')).toBeHidden();          // jeden hráč → bez jmen
+  await page.click('#players [data-p="2"]');
+  await expect(page.locator('#nameRows input')).toHaveCount(2);
+  await page.fill('#pname0', 'Anna');
+  await page.fill('#pname1', '<b>Tom</b>');                     // nesmí se vložit jako HTML
+  await page.reload();
+  await expect(page.locator('#pname0')).toHaveValue('Anna');
+  await page.click('#start');
+  await expect(page.locator('#memoPlayers .pl.p1')).toContainText('Anna');
+  await expect(page.locator('#memoPlayers .pl.p2')).toContainText('<b>Tom</b>');
+  await expect(page.locator('#turnToast')).toHaveText('Anna’s turn');
+  const { memo } = await state(page);
+  const pairs = {};
+  memo.cards.forEach((c, k) => (pairs[c.w] = pairs[c.w] || []).push(k));
+  for (const [a, b] of Object.values(pairs)) {
+    await page.click(`.mc[data-k="${a}"]`);
+    await page.click(`.mc[data-k="${b}"]`);
+    await expect(page.locator(`.mc[data-k="${a}"]`)).toHaveClass(/done/);
+  }
+  await expect(page.locator('#doneTitle')).toHaveText('Anna wins!');
+  await expect(page.locator('#doneList')).toContainText('Anna: ');
+  // prázdné jméno → zase „Player 2“
+  await page.click('#change');
+  await page.fill('#pname1', '');
+  await page.click('#start');
+  await expect(page.locator('#memoPlayers .pl.p2')).toContainText('Player 2');
+});
