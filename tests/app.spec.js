@@ -53,7 +53,7 @@ test('všechny texty rozhraní jsou vyplněné v obou jazycích', async ({ page 
 
 test('přehled: hlavní obrazovka i karty se zobrazí a stránka nepřetéká do strany', async ({ page }) => {
   await open(page);
-  await expect(page.locator('.mode')).toHaveCount(3);
+  await expect(page.locator('.mode')).toHaveCount(4);
   await expect(page.locator('#start')).toBeEnabled();
   let overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
@@ -335,4 +335,123 @@ test('pexeso: jména hráčů jdou změnit a ukážou se ve hře i na konci', as
   await page.fill('#pname1', '');
   await page.click('#start');
   await expect(page.locator('#memoPlayers .pl.p2')).toContainText('Player 2');
+});
+
+// ---------- slovní sudoku ----------
+const sudState = page => page.evaluate(() => { const t = window.swTest(); return { sud: t.sud, SP: t.SP }; });
+async function solveSudoku(page) {
+  const { SP } = await sudState(page);
+  for (let a = 0; a < SP.cells.length; a++) {
+    const c = SP.cells[a];
+    if (c.given || c.placed) continue;
+    const tile = page.locator(`#sBank .stile[data-v="${c.v}"]`);
+    if ((await tile.getAttribute('aria-pressed')) !== 'true') await tile.click();   // znovu klepnout = zrušit výběr
+    await page.click(`#sBoard .scell[data-a="${a}"]`);
+    await expect(page.locator(`#sBoard .scell[data-a="${a}"]`)).toHaveClass(/placed/);
+  }
+}
+
+test('sudoku: generátor dá vždy právě jedno řešení', async ({ page }) => {
+  await open(page);
+  const bad = await page.evaluate(() => {
+    const { sudMake, sudCount } = window.swTest(); const out = [];
+    for (const n of [4, 6]) for (const blanks of (n === 4 ? [4, 8] : [10, 18])) for (let k = 0; k < 15; k++) {
+      const p = sudMake(n, blanks);
+      const g = p.sol.map((v, a) => p.given[a] ? v : -1);
+      if (sudCount([...g], n) !== 1) out.push(`${n}x${n}: víc řešení`);
+      if (g.filter(v => v < 0).length !== blanks) out.push(`${n}x${n}: ${g.filter(v => v < 0).length} prázdných místo ${blanks}`);
+      // řešení je platné: každý řádek a sloupec obsahuje každé slovo jednou
+      for (let r = 0; r < n; r++) {
+        if (new Set(p.sol.slice(r * n, r * n + n)).size !== n) out.push('špatný řádek');
+        if (new Set(p.sol.filter((_, a) => a % n === r)).size !== n) out.push('špatný sloupec');
+      }
+    }
+    return out;
+  });
+  expect(bad).toEqual([]);
+});
+
+test('sudoku: celé kolo 4×4 jde dohrát a připíšou se hvězdičky', async ({ page }) => {
+  await open(page);
+  await page.click('.mode[data-m=sudoku]');
+  await expect(page.locator('#sizeRow')).toBeVisible();
+  await expect(page.locator('#playersRow')).toBeHidden();
+  await expect(page.locator('#startLbl')).toHaveText('Start · 4 × 4');
+  await page.click('#start');
+  await expect(page.locator('#sBoard .scell')).toHaveCount(16);
+  await expect(page.locator('#sBank .stile')).toHaveCount(4);
+  for (let k = 0; k < 5; k++) {
+    await solveSudoku(page);
+    if (k < 4) {
+      await expect(page.locator('#sOver')).toBeVisible();
+      await expect(page.locator('#sWords button')).toHaveCount(4);
+      await page.click('#sNext');
+      await expect(page.locator('#sOver')).toBeHidden();
+    }
+  }
+  await expect(page.locator('#stDone')).toBeVisible();
+  await expect(page.locator('#doneMsg')).toContainText('Mistakes: 0');
+  expect(await stars(page)).toBe(3);
+});
+
+test('sudoku: špatné slovo se nepoloží, ukáže proč; nápověda ukáže políčko', async ({ page }) => {
+  await open(page);
+  await page.click('.mode[data-m=sudoku]');
+  await page.click('#start');
+  const { SP } = await sudState(page);
+  const a = SP.cells.findIndex(c => !c.given);
+  const wrong = (SP.cells[a].v + 1) % 4;
+  await page.click(`#sBank .stile[data-v="${wrong}"]`);
+  await page.click(`#sBoard .scell[data-a="${a}"]`);
+  await expect(page.locator(`#sBoard .scell[data-a="${a}"]`)).toHaveClass(/empty/);
+  await expect(page.locator('#sMsg')).toContainText(SP.words[wrong]);
+  expect((await sudState(page)).sud.misses).toBe(1);
+  // bez vybraného slova: klepnutí jen připomene výběr
+  await page.click(`#sBank .stile[data-v="${wrong}"]`);   // zrušit výběr
+  await page.click(`#sBoard .scell[data-a="${a}"]`);
+  await expect(page.locator('#sMsg')).toHaveText('Pick a word first.');
+  // nápověda
+  await page.click('#sHint');
+  await expect(page.locator('#sBoard .scell.hintc')).toHaveCount(1);
+  await expect(page.locator('#sBank .stile.sel')).toHaveCount(1);
+  // barvy a tvary jdou vypnout
+  await expect(page.locator('#sBank .stile .shape').first()).toBeVisible();
+  await page.click('#sShapes');
+  await expect(page.locator('#sBank .stile .shape')).toHaveCount(0);
+});
+
+test('sudoku: přetažením slova na políčko se slovo položí', async ({ page }) => {
+  await open(page);
+  await page.click('.mode[data-m=sudoku]');
+  await page.click('#start');
+  const { SP } = await sudState(page);
+  const a = SP.cells.findIndex(c => !c.given);
+  const from = await page.locator(`#sBank .stile[data-v="${SP.cells[a].v}"]`).boundingBox();
+  const to = await page.locator(`#sBoard .scell[data-a="${a}"]`).boundingBox();
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(from.x + from.width / 2 + 20, from.y, { steps: 3 });
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(page.locator(`#sBoard .scell[data-a="${a}"]`)).toHaveClass(/placed/);
+});
+
+test('sudoku 6×6 potřebuje aspoň 6 různých slov', async ({ page }) => {
+  await open(page);
+  await page.click('.mode[data-m=sudoku]');
+  await page.click('#sizeSeg [data-z="6"]');
+  await expect(page.locator('#startLbl')).toHaveText('Start · 6 × 6');
+  // jen sada 6 (big, little, it) → málo slov
+  const on = page.locator('.chip[aria-pressed=true]');
+  while (await on.count()) await on.first().click();
+  await page.click('.chip[data-id=s6]');
+  await expect(page.locator('#start')).toBeDisabled();
+  await expect(page.locator('#summary')).toContainText('at least 6');
+  await page.click('.chip[data-id=s1]');
+  await expect(page.locator('#start')).toBeEnabled();
+  await page.click('#start');
+  await expect(page.locator('#sBoard .scell')).toHaveCount(36);
+  await expect(page.locator('#sBank .stile')).toHaveCount(6);
+  await page.reload();
+  await expect(page.locator('#sizeSeg [data-z="6"]')).toHaveAttribute('aria-pressed', 'true');
 });
