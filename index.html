@@ -78,11 +78,12 @@ h2{margin:0; font-size:22px; line-height:28px; font-weight:700}
 .view-cards .hero .h-cards{display:block}
 
 /* 1. výběr hry: tři dlaždice */
-.modes{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px}
-.mode{position:relative; border:0; border-radius:22px; padding:14px 12px; min-height:136px; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; gap:10px; text-align:left; cursor:pointer; color:#fff}
+.modes{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px}
+.mode{position:relative; border:0; border-radius:22px; padding:14px 12px; min-height:104px; display:flex; flex-direction:column; justify-content:space-between; align-items:flex-start; gap:10px; text-align:left; cursor:pointer; color:#fff}
 .mode[data-m=read]{background:var(--accent); color:var(--accent-ink)}
 .mode[data-m=find]{background:var(--blue)}
 .mode[data-m=memo]{background:var(--purple)}
+.mode[data-m=sudoku]{background:var(--ok)}
 .mode .ic{width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,.22); display:flex; align-items:center; justify-content:center}
 .mode[data-m=read] .ic{background:rgba(255,255,255,.7)}
 .mode .ic svg{width:24px; height:24px}
@@ -263,6 +264,47 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
 .done .actions{flex:none; flex-direction:column; align-items:stretch; width:min(360px,100%)}
 .done .actions .btn{flex:none}
 
+/* slovní sudoku */
+#stSudoku{position:relative}
+.sudBar{display:flex; align-items:center; gap:8px; width:min(560px,100%)}
+.sudBar .dots{margin-right:auto}
+.sbtn{width:44px; height:44px; border-radius:14px; border:0; background:var(--surface); color:var(--ink); display:grid; place-items:center; cursor:pointer; box-shadow:var(--shadow), inset 0 0 0 1px var(--line)}
+.sbtn svg{width:24px; height:24px}
+.sbtn[aria-pressed=true]{background:var(--accent); color:var(--accent-ink); box-shadow:none}
+.sBoard{--bw:min(100vw - 24px, 560px, 100dvh - 290px); width:var(--bw); background:var(--surface); border-radius:24px; padding:calc(var(--bw)*.03); display:grid; gap:calc(var(--bw)*.012); --sp:calc(var(--bw)*.02); box-shadow:var(--shadow); container-type:inline-size; flex:none}
+.sud6 .sBoard{--bw:min(100vw - 24px, 560px, 100dvh - 330px); --sp:calc(var(--bw)*.016)}
+.scell{aspect-ratio:1; border:0; border-radius:14%; background:var(--fill); display:grid; place-items:center; position:relative; padding:0; cursor:pointer; transition:background .2s, box-shadow .2s}
+.scell .swd{font-family:var(--read); font-weight:700; line-height:1; font-size:calc(var(--cw)*min(.4, 1.75/var(--L))); color:var(--ink)}
+.scell.given{background:color-mix(in srgb, var(--fill) 100%, var(--line))}
+.scell.given .swd{color:var(--muted)}
+.scell.placed .swd{margin-top:-12%}
+.scell .shape{position:absolute; left:50%; bottom:9%; width:20%; height:20%; transform:translateX(-50%)}
+.scell.empty{background:repeating-linear-gradient(45deg, transparent 0 7px, var(--fill) 7px 14px); box-shadow:inset 0 0 0 2px var(--line)}
+.scell.drop{box-shadow:inset 0 0 0 5px #FFB703}
+.scell.hintc{box-shadow:inset 0 0 0 5px #34C759}
+.scell.clash{box-shadow:inset 0 0 0 5px #FF9F0A}
+.sBank{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; width:min(560px,100%)}
+.sud6 .sBank{grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px}
+.sud6 .stile{min-height:52px; padding:5px 4px; gap:2px}
+.sud6 .stile .shape{width:16px; height:16px}
+.stile{border:0; border-radius:18px; background:var(--surface); min-height:64px; padding:8px 4px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; touch-action:none; position:relative; box-shadow:var(--shadow), inset 0 0 0 1px var(--line); transition:transform .15s, opacity .3s}
+.stile .swd{font-family:var(--read); font-weight:700; line-height:1; font-size:calc(clamp(22px, 6.5vw, 34px) * min(1, 4.4/var(--L))); color:var(--ink)}
+.stile .shape{width:20px; height:20px}
+.stile.sel{transform:translateY(-6px); outline:4px solid var(--ink); outline-offset:0}
+.stile.done{opacity:.45}
+.sghost{position:fixed; pointer-events:none; z-index:60; margin:0; transform:translate(-50%,-60%) scale(1.08); box-shadow:0 14px 24px rgba(0,0,0,.25)}
+.sghost.back{transition:left .35s ease, top .35s ease, transform .35s ease; transform:translate(-50%,-50%) scale(.9)}
+#sMsg{min-height:2.6em}
+.sOver{position:absolute; inset:0; display:grid; place-items:center; background:rgba(0,0,0,.35); border-radius:28px; z-index:8; padding:12px}
+.sOver[hidden]{display:none}
+.sPanel{background:var(--surface); border-radius:28px; padding:22px 18px; width:min(420px,100%); display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.sWords{display:flex; flex-wrap:wrap; justify-content:center; gap:8px}
+.sWords button{border:0; border-radius:14px; min-height:48px; padding:6px 14px; cursor:pointer; color:var(--ink)}
+.sWords .swd{font-family:var(--read); font-weight:700; font-size:26px}
+.sPanel .actions{width:100%}
+@keyframes wob{20%{transform:rotate(-8deg)} 40%{transform:rotate(7deg)} 60%{transform:rotate(-4deg)} 80%{transform:rotate(2deg)}}
+@media (prefers-reduced-motion: no-preference){ .wob{animation:wob .55s ease} .speak{animation:pulse .6s ease 2} .scell.pop{animation:pop .35s ease} .scell.hintc{animation:pulse .8s ease 3} }
+
 /* efekty */
 .fx{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:50}
 .fx .c{position:absolute; top:-24px; width:10px; height:16px; border-radius:3px; animation:fall linear forwards}
@@ -323,6 +365,7 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
     <div class='modes' id='modes'>
       <button class='mode' data-m='read'><span class='ic'><svg viewBox='0 0 24 24' fill='none' stroke='#1C1C1E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M2 5h6a4 4 0 0 1 4 4v11a3 3 0 0 0-3-3H2z'/><path d='M22 5h-6a4 4 0 0 0-4 4v11a3 3 0 0 1 3-3h7z'/></svg></span><b data-i='m_read'></b><span class='tick'><svg viewBox='0 0 24 24' fill='none' stroke='var(--on-ink)' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 12.5l5 5L20 6.5'/></svg></span></button>
       <button class='mode' data-m='find'><span class='ic'><svg viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M11 5L6 9H2v6h4l5 4z'/><path d='M15.5 8.5a5 5 0 0 1 0 7'/><path d='M19 5a10 10 0 0 1 0 14'/></svg></span><b data-i='m_find'></b><span class='tick'><svg viewBox='0 0 24 24' fill='none' stroke='var(--on-ink)' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 12.5l5 5L20 6.5'/></svg></span></button>
+      <button class='mode' data-m='sudoku'><span class='ic'><svg viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3' y='3' width='18' height='18' rx='2.5'/><path d='M9 3v18M15 3v18M3 9h18M3 15h18'/></svg></span><b data-i='m_sudoku'></b><span class='tick'><svg viewBox='0 0 24 24' fill='none' stroke='var(--on-ink)' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 12.5l5 5L20 6.5'/></svg></span></button>
       <button class='mode' data-m='memo'><span class='ic'><svg viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='3' y='3' width='7.5' height='7.5' rx='1.5'/><rect x='13.5' y='3' width='7.5' height='7.5' rx='1.5'/><rect x='3' y='13.5' width='7.5' height='7.5' rx='1.5'/><rect x='13.5' y='13.5' width='7.5' height='7.5' rx='1.5'/></svg></span><b data-i='m_memo'></b><span class='tick'><svg viewBox='0 0 24 24' fill='none' stroke='var(--on-ink)' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 12.5l5 5L20 6.5'/></svg></span></button>
     </div>
     <p class='modeDesc' id='modeDesc'></p>
@@ -345,6 +388,11 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
         </div>
       </div>
       <div class='names' id='nameRows' hidden></div>
+      <div class='grow' id='sizeRow' hidden><span data-i='grid'>Grid</span>
+        <div class='seg' id='sizeSeg' role='group' data-ia='grid' aria-label='Grid'>
+          <button data-z='4'>4 × 4</button><button data-z='6'>6 × 6</button>
+        </div>
+      </div>
       <div class='grow' id='flipRow' hidden><span data-i='flipT'>Show cards for</span>
         <div class='seg' id='flipSeg' role='group' data-ia='flipT' aria-label='Show cards for'>
           <button data-s='1'>1 s</button><button data-s='2'>2 s</button><button data-s='3'>3 s</button><button data-s='4'>4 s</button>
@@ -393,6 +441,24 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
       <div class='turnToast' id='turnToast' role='status' aria-live='polite'></div>
       <p class='memoInfo' id='memoInfo'></p>
       <div class='memo' id='memo'></div>
+    </div>
+
+    <div class='stage' id='stSudoku' hidden>
+      <div class='sudBar'>
+        <div class='dots' id='sDots'></div>
+        <button class='sbtn' id='sRule' type='button' data-ia='sudRule' aria-label='How to play'><svg viewBox='0 0 24 24' aria-hidden='true'><path fill='currentColor' d='M3 9h4l5-4v14l-5-4H3z'/><path d='M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12' fill='none' stroke='currentColor' stroke-width='2.2' stroke-linecap='round'/></svg></button>
+        <button class='sbtn' id='sShapes' type='button' data-ia='sudShapes' aria-label='Colours and shapes'><svg viewBox='0 0 24 24' aria-hidden='true'><circle cx='7' cy='7' r='4.5' fill='#FF7A59'/><rect x='13' y='2.5' width='9' height='9' rx='2' fill='#3FA9F5'/><path d='M7 12.5l5 9H2z' fill='#F2B100'/><path d='M17.5 12.5l5 5-5 5-5-5z' fill='#2FBF71'/></svg></button>
+        <button class='sbtn' id='sHint' type='button' data-ia='sudHintA' aria-label='Hint'><svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z' fill='#FFB703'/><rect x='8.5' y='18.5' width='7' height='3' rx='1.2' fill='currentColor'/></svg></button>
+      </div>
+      <div class='sBoard' id='sBoard'></div>
+      <div class='sBank' id='sBank'></div>
+      <p class='hint' id='sMsg' role='status' aria-live='polite'></p>
+      <div class='sOver' id='sOver' hidden><div class='sPanel'>
+        <div class='doneTitle' id='sOverT'></div>
+        <p class='doneMsg' id='sOverP'></p>
+        <div class='sWords' id='sWords'></div>
+        <div class='actions'><button class='btn' id='sRead' data-i='readWords'></button><button class='btn primary' id='sNext' data-i='sudNext'></button></div>
+      </div></div>
     </div>
 
     <div class='stage done' id='stDone' hidden>
@@ -458,7 +524,9 @@ let miss = asList(store.get('sw_miss'), []).filter(w=>byW[w]);
 const savedOpt = store.get('sw_opt');
 let opt = Object.assign({pics:false, sound:false, mode:'read'}, isObj(savedOpt) ? savedOpt : {});
 if(opt.v !== 2){ opt.sound = false; opt.v = 2; }          // zvuky výchozí vypnuté (i u dřívějších uživatelů)
-if(!['read','find','memo'].includes(opt.mode)) opt.mode = 'read';
+if(!['read','find','memo','sudoku'].includes(opt.mode)) opt.mode = 'read';
+if(![4,6].includes(opt.sud)) opt.sud = 4;                       // velikost slovního sudoku
+if(typeof opt.shapes !== 'boolean') opt.shapes = true;          // barvy a tvary v sudoku (pomoc pro nečtenáře)
 if(typeof opt.voice !== 'boolean') opt.voice = true;            // vyslovování slov, výchozí zapnuté
 if(![1,2,3,4].includes(opt.players)) opt.players = 1;          // počet hráčů v pexesu
 if(![1,2,3,4].includes(opt.flip)) opt.flip = 1;
@@ -477,6 +545,13 @@ const I18N = {
   per:'Words per round', all:'All',
   m_read:'Reading with a grown-up', m_read_d:'The child reads, you mark whether they know the word.',
   m_find:'Find the word', m_find_d:'The device says a word, the child finds it among three. Kids can play alone.', m_find_d2:'The child finds the word that matches the picture. Kids can play alone.',
+  m_sudoku:'Word Sudoku', m_sudoku_d:'Put each word once in every row, every column and every box.',
+  grid:'Grid', sumSud:(n,k)=>`${n} ${n===1?'word':'words'} selected. Each puzzle uses ${k} of them.`, sudNeed:k=>`For a ${k} × ${k} sudoku, choose at least ${k} different words.`,
+  startSud:k=>`Start · ${k} × ${k}`, sudHow:'Tap a word, then a square. Or drag it there.', sudPick:'Pick a word first.',
+  sudClash:w=>`“${w}” is already in this row, column or box.`, sudNot:w=>`“${w}” doesn’t go here. Try another word or square.`, sudHere:w=>`“${w}” goes here.`,
+  sudOk:(k,r)=>`Puzzle ${k} of ${r} done. Tap a word to hear it.`, sudNext:'Next puzzle', readWords:'Read my words', sudEmpty:(r,c)=>`Empty square, row ${r}, column ${c}`,
+  sudRule:'How to play', sudShapes:'Colours and shapes', sudHintA:'Hint', sudPractised:'Words practised: ',
+  d_sudoku:(r,m,h)=>`All ${r} puzzles solved. Mistakes: ${m} · Hints: ${h}.`,
   m_memo:'Memory game', m_memo_d:'Match each word with its picture (up to 6 pairs).',
   o_pics:'Show picture right away', o_sound:'Sound effects', o_voice:'Say words aloud', players:'Players', onTurn:'Turn', flipT:'Show cards for',
   player:n=>`Player ${n}`, turn:nm=>`${nm}’s turn`, memoInfoM:(f,p)=>`Found ${f} of ${p}`,
@@ -502,6 +577,13 @@ const I18N = {
   per:'Slov v kole', all:'Vše',
   m_read:'Čtení s rodičem', m_read_d:'Dítě čte, vy označujete, jestli slovo umí.',
   m_find:'Najdi slovo', m_find_d:'Telefon slovo řekne, dítě ho najde mezi třemi. Zvládne samo.', m_find_d2:'Dítě hledá slovo, které patří k obrázku. Zvládne samo.',
+  m_sudoku:'Slovní sudoku', m_sudoku_d:'Každé slovo jednou v každém řádku, sloupci a čtverci.',
+  grid:'Mřížka', sumSud:(n,k)=>`Vybráno ${n} ${plural(n)}. Každé sudoku použije ${k} z nich.`, sudNeed:k=>`Na sudoku ${k} × ${k} vyberte aspoň ${k} různých slov.`,
+  startSud:k=>`Začít · ${k} × ${k}`, sudHow:'Klepni na slovo a pak na políčko. Nebo ho tam přetáhni.', sudPick:'Nejdřív vyber slovo.',
+  sudClash:w=>`„${w}“ už v tomhle řádku, sloupci nebo čtverci je.`, sudNot:w=>`„${w}“ sem nepatří. Zkus jiné slovo nebo políčko.`, sudHere:w=>`„${w}“ patří sem.`,
+  sudOk:(k,r)=>`Sudoku ${k} z ${r} hotové. Klepni na slovo a uslyšíš ho.`, sudNext:'Další sudoku', readWords:'Přečíst slova', sudEmpty:(r,c)=>`Prázdné políčko, řádek ${r}, sloupec ${c}`,
+  sudRule:'Jak se hraje', sudShapes:'Barvy a tvary', sudHintA:'Nápověda', sudPractised:'Procvičená slova: ',
+  d_sudoku:(r,m,h)=>`Všech ${r} sudoku vyřešeno. Chyby: ${m} · Nápovědy: ${h}.`,
   m_memo:'Pexeso', m_memo_d:'Hledání dvojic slovo + obrázek (nejvýš 6 dvojic).',
   o_pics:'Obrázek ukázat hned', o_sound:'Zvukové efekty', o_voice:'Vyslovovat slova', players:'Hráči', onTurn:'Na tahu', flipT:'Ukázat karty na',
   player:n=>`Hráč ${n}`, turn:nm=>`Na tahu: ${nm}`, memoInfoM:(f,p)=>`Nalezeno ${f} z ${p}`,
@@ -565,6 +647,8 @@ function renderSetup(){
   $('modeDesc').textContent = T(opt.mode==='find' && !voiceOn() ? 'm_find_d2' : 'm_'+opt.mode+'_d');
   $('playersRow').hidden = opt.mode!=='memo';
   renderNames(); $('flipRow').hidden = opt.mode!=='memo';
+  $('sizeRow').hidden = opt.mode!=='sudoku';
+  $('sizeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(Number(b.dataset.z)===opt.sud)));
   $('flipSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(Number(b.dataset.s)===opt.flip)));
   $('players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(Number(b.dataset.p)===opt.players)));
   $('voiceRow').hidden = !canSay; $('optVoice').checked = opt.voice;
@@ -577,6 +661,10 @@ function renderSetup(){
   $('poolCount').textContent = T('nWords')(n);
   let text, ok = n > 0, k = 0;
   if(!n) text = T('pick1');
+  else if(opt.mode==='sudoku'){
+    const u = uniq(pool()).length; k = opt.sud; ok = u >= k;
+    text = ok ? T('sumSud')(n, k) : T('sudNeed')(k);
+  }
   else if(opt.mode==='memo'){
     const p = memoPairs(); ok = p >= 2; k = p;
     text = ok ? T('sumMemo')(n,p) : T('memoNeed');
@@ -585,7 +673,7 @@ function renderSetup(){
     text = T('sumRead')(n,k);
   }
   $('summary').textContent = text;
-  $('startLbl').textContent = ok ? T('startN')(k, opt.mode==='memo', opt.players) : T('start');
+  $('startLbl').textContent = !ok ? T('start') : opt.mode==='sudoku' ? T('startSud')(k) : T('startN')(k, opt.mode==='memo', opt.players);
   $('start').disabled = !ok;
 }
 let namesKey = '';
@@ -609,6 +697,7 @@ seg.onclick = e=>{ const b = e.target.closest('button'); if(!b) return; howMany 
 modes.onclick = e=>{ const b = e.target.closest('.mode'); if(!b) return; opt.mode = b.dataset.m; save(); renderSetup(); };
 $('optPics').onchange = ()=>{ opt.pics = $('optPics').checked; save(); };
 $('optVoice').onchange = ()=>{ opt.voice = $('optVoice').checked; save(); renderSetup(); if(voiceOn()) say('hello'); };
+$('sizeSeg').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; opt.sud = Number(b.dataset.z); save(); renderSetup(); };
 $('flipSeg').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; opt.flip = Number(b.dataset.s); save(); renderSetup(); };
 $('players').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; opt.players = Number(b.dataset.p); save(); renderSetup(); };
 $('optSound').onchange = ()=>{ opt.sound = $('optSound').checked; save(); if(opt.sound) play('ok'); };
@@ -721,7 +810,7 @@ ${brows}${mouth}</svg>`;
 }
 
 // ---------- přepínání obrazovek ----------
-const STAGES = ['stRead','stFind','stMemo','stDone'];
+const STAGES = ['stRead','stFind','stMemo','stSudoku','stDone'];
 let curMode = opt.mode;
 function setView(v){
   document.body.classList.toggle('view-cards', v==='cards');
@@ -745,6 +834,7 @@ function pickRound(){ let l = mix(pool()); if(howMany!=='all') l = l.slice(0, ho
 function startGame(list){
   curMode = opt.mode;
   if(curMode==='memo') return startMemo();
+  if(curMode==='sudoku') return startSudoku();
   const l = list || pickRound();
   if(!l.length) return;
   session = l; i = 0; okCount = 0; missed = []; results = []; busy = false;
@@ -953,6 +1043,166 @@ function finishMemo(){
   showDone(tier, m === p, msg, []);
 }
 
+// ---------- 4) slovní sudoku ----------
+// Každé slovo jednou v každém řádku, sloupci a čtverci. Generátor zaručuje jediné řešení.
+const SUD_ROUND = 5, SUD_BLANKS = {4:[4,5,6,7,8], 6:[10,12,14,16,18]};   // kolik políček je prázdných v 1.–5. sudoku
+const SUD_COL = ['#FF7A59','#3FA9F5','#F2B100','#8A63FF','#2FBF71','#FF5FA2'];
+const SUD_SHP = ['<circle cx="12" cy="12" r="9.5"/>','<rect x="3" y="3" width="18" height="18" rx="3"/>','<path d="M12 2 22.5 21H1.5z"/>','<path d="M12 1.5l3 6.2 6.8.9-5 4.7 1.3 6.8L12 16.8l-6.1 3.3 1.3-6.8-5-4.7 6.8-.9z"/>','<path d="M12 1 23 12 12 23 1 12z"/>','<path d="M12 21.5 3 12.5a5.2 5.2 0 0 1 9-6.5 5.2 5.2 0 0 1 9 6.5z"/>'];
+const sudRange = n=>[...Array(n).keys()];
+const sudDims = n=>n===4 ? [2,2] : [2,3];                  // výška a šířka čtverce
+const SUD_PEERS = {};
+[4,6].forEach(n=>{ const [br,bc] = sudDims(n);
+  SUD_PEERS[n] = sudRange(n*n).map(a=>{ const r = a/n|0, c = a%n;
+    return sudRange(n*n).filter(b=>{ if(b===a) return false; const rr = b/n|0, cc = b%n;
+      return rr===r || cc===c || ((rr/br|0)===(r/br|0) && (cc/bc|0)===(c/bc|0)); }); }); });
+function sudSolution(n){                                     // náhodná platná mřížka (permutace vzoru)
+  const [br,bc] = sudDims(n), R = k=>Math.floor(Math.random()*k);
+  const rows = mix(sudRange(n/br)).flatMap(b=>mix(sudRange(br)).map(r=>b*br+r));
+  const cols = mix(sudRange(n/bc)).flatMap(s=>mix(sudRange(bc)).map(c=>s*bc+c));
+  const sym = mix(sudRange(n));
+  let g = rows.map(r=>cols.map(c=>sym[(bc*(r%br)+(r/br|0)+c)%n]));
+  if(n===4 && R(2)) g = g[0].map((_,c)=>g.map(r=>r[c]));
+  return g.flat();
+}
+function sudCount(g, n, lim=2){                              // počet řešení (stačí vědět, jestli je jediné)
+  let best = -1, bc = null;
+  for(let a=0; a<g.length; a++){ if(g[a]>=0) continue;
+    const cand = sudRange(n).filter(v=>!SUD_PEERS[n][a].some(b=>g[b]===v));
+    if(!cand.length) return 0;
+    if(!bc || cand.length < bc.length){ best = a; bc = cand; } }
+  if(best<0) return 1;
+  let t = 0;
+  for(const v of bc){ g[best] = v; t += sudCount(g, n, lim-t); g[best] = -1; if(t>=lim) break; }
+  return t;
+}
+function sudMake(n, blanks){
+  const sol = sudSolution(n), g = [...sol]; let removed = 0;
+  for(const a of mix(sudRange(n*n))){ if(removed>=blanks) break;
+    const v = g[a]; g[a] = -1; if(sudCount([...g], n)===1) removed++; else g[a] = v; }
+  return {sol, given: g.map(v=>v>=0)};
+}
+
+let sud = null;           // stav celého kola
+let SP = null;            // aktuální sudoku
+function sudWordsAvail(){ return uniq(pool()).map(x=>x.w); }
+function startSudoku(){
+  const avail = sudWordsAvail(), n = opt.sud;
+  if(avail.length < n) return;
+  sud = {n, idx:0, use:{}, misses:0, hints:0, sel:null, avail};
+  fx.innerHTML = '';
+  enterStage('stSudoku');
+  sudNew();
+}
+function sudNew(){
+  const n = sud.n;
+  const words = mix(mix(sud.avail).sort((a,b)=>(sud.use[a]||0)-(sud.use[b]||0)).slice(0, n));   // nejdřív slova, která ještě nebyla
+  words.forEach(w=>sud.use[w] = (sud.use[w]||0) + 1);
+  const p = sudMake(n, SUD_BLANKS[n][Math.min(sud.idx, SUD_ROUND-1)]);
+  SP = {n, words, sol:p.sol, cells:p.sol.map((v,a)=>({v, given:p.given[a], placed:false})), miss:0};
+  sud.sel = null;
+  $('sOver').hidden = true;
+  $('sMsg').textContent = T('sudHow');
+  sudDraw();
+}
+const sudShape = (v, cls='shape')=>opt.shapes ? `<svg class='${cls}' viewBox='0 0 24 24' fill='${SUD_COL[v]}' aria-hidden='true'>${SUD_SHP[v]}</svg>` : '';
+const sudTint = v=>opt.shapes ? `background:color-mix(in srgb, ${SUD_COL[v]} 24%, var(--surface)); box-shadow:inset 0 -5px 0 ${SUD_COL[v]}` : '';
+function sudDraw(){
+  const n = SP.n, [br,bc] = sudDims(n), b = $('sBoard');
+  const tpl = (t, k)=>sudRange(n).map(a=>t + ((a+1)%k===0 && a<n-1 ? ' var(--sp)' : '')).join(' ');
+  b.style.gridTemplateColumns = tpl('minmax(0,1fr)', bc);
+  b.style.gridTemplateRows = tpl('auto', br);
+  b.style.setProperty('--cw', (n===4 ? 21 : 13.8) + 'cqw');
+  $('stSudoku').className = 'stage sud' + n;
+  b.innerHTML = SP.cells.map((c,a)=>{
+    const r = a/n|0, k = a%n, w = SP.words[c.v], on = c.given || c.placed;
+    const pos = `grid-row:${r+(r/br|0)+1}; grid-column:${k+(k/bc|0)+1}; --L:${Math.max(3, w.length)}`;
+    return `<button class='scell ${c.given ? 'given' : c.placed ? 'placed' : 'empty'}' data-a='${a}' style='${pos}; ${c.placed ? sudTint(c.v) : ''}' aria-label='${on ? esc(w) : T('sudEmpty')(r+1, k+1)}'>${on ? `<span class='swd'>${esc(w)}</span>${c.placed ? sudShape(c.v) : ''}` : ''}</button>`;
+  }).join('');
+  $('sBank').innerHTML = SP.words.map((w,v)=>{
+    const left = SP.cells.some(c=>c.v===v && !c.given && !c.placed);
+    return `<button class='stile${sud.sel===v ? ' sel' : ''}${left ? '' : ' done'}' data-v='${v}' style='--L:${Math.max(4, w.length)}; ${sudTint(v)}' aria-pressed='${sud.sel===v}'>${sudShape(v)}<span class='swd'>${esc(w)}</span></button>`;
+  }).join('');
+  $('sDots').innerHTML = sudRange(SUD_ROUND).map(k=>`<i class='${k<sud.idx ? 'ok' : k===sud.idx ? 'cur' : ''}'></i>`).join('');
+  $('sShapes').setAttribute('aria-pressed', String(opt.shapes));
+}
+const sCell = a=>$('sBoard').querySelector(`[data-a="${a}"]`), sTile = v=>$('sBank').querySelector(`[data-v="${v}"]`);
+const reAnim = (el, c)=>{ if(!el) return; el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
+function sudPlace(a, v){
+  const c = SP.cells[a];
+  if(c.given || c.placed){ say(SP.words[c.v]); reAnim(sCell(a), 'speak'); return true; }
+  if(v==null){ $('sMsg').textContent = T('sudPick'); say('Pick a word first.'); reAnim($('sBank'), 'wob'); return true; }
+  const w = SP.words[v];
+  if(SP.sol[a]===v){
+    c.placed = true; SP.miss = 0;
+    if(!SP.cells.some(x=>x.v===v && !x.given && !x.placed)) sud.sel = null;   // slovo je všude → zrušit výběr
+    sudDraw(); reAnim(sCell(a), 'pop'); say(w); play('ok');
+    $('sMsg').textContent = T('sudHow');
+    if(SP.cells.every(x=>x.given || x.placed)) setTimeout(sudSolved, 700);
+    return true;
+  }
+  reAnim(sCell(a), 'wob'); sud.misses++; SP.miss++; play('no');
+  const cl = SUD_PEERS[SP.n][a].filter(b=>{ const x = SP.cells[b]; return (x.given || x.placed) && x.v===v; });
+  cl.forEach(b=>{ const e = sCell(b); e.classList.add('clash'); setTimeout(()=>e.classList.remove('clash'), 1700); });
+  $('sMsg').textContent = cl.length ? T('sudClash')(w) : T('sudNot')(w);
+  say(cl.length ? `${w} is already in this line.` : `Not ${w} here. Try again.`);
+  if(SP.miss>=3) reAnim($('sHint'), 'speak');                // po třech chybách napovědět, že je tu žárovka
+  return false;
+}
+function sudSelect(v){ sud.sel = sud.sel===v ? null : v; sudDraw(); say(SP.words[v]); reAnim(sTile(v), 'speak'); }
+function sudSolved(){
+  play('soso');
+  const last = sud.idx >= SUD_ROUND-1;
+  if(last){
+    const bad = sud.misses + sud.hints, tier = bad<=2 ? 'great' : bad<=8 ? 'soso' : 'low';
+    return showDone(tier, bad===0, T('d_sudoku')(SUD_ROUND, sud.misses, sud.hints), [], null, T('sudPractised') + Object.keys(sud.use).join(', '));
+  }
+  confetti(40);
+  $('sOverT').textContent = pick(T('good'));
+  $('sOverP').textContent = T('sudOk')(sud.idx+1, SUD_ROUND);
+  $('sWords').innerHTML = SP.words.map((w,v)=>`<button type='button' data-v='${v}' style='${sudTint(v) || 'background:var(--fill)'}'><span class='swd'>${esc(w)}</span></button>`).join('');
+  $('sOver').hidden = false;
+  say('You did it!');
+  sud.idx++;
+}
+$('sBoard').addEventListener('click', e=>{ const c = e.target.closest('.scell'); if(c) sudPlace(Number(c.dataset.a), sud.sel); });
+// přetahování slova z nabídky na políčko
+let sDrag = null, sJustDragged = false;
+$('sBank').addEventListener('pointerdown', e=>{ const t = e.target.closest('.stile'); if(!t || e.button>0) return;
+  sDrag = {v:Number(t.dataset.v), x:e.clientX, y:e.clientY, t, g:null}; try{ t.setPointerCapture(e.pointerId); }catch(_){} });
+$('sBank').addEventListener('pointermove', e=>{ if(!sDrag) return;
+  if(!sDrag.g && Math.hypot(e.clientX-sDrag.x, e.clientY-sDrag.y) > 10){
+    sDrag.g = sDrag.t.cloneNode(true); sDrag.g.classList.add('sghost'); sDrag.g.classList.remove('sel');
+    sDrag.g.style.width = sDrag.t.offsetWidth + 'px'; document.body.appendChild(sDrag.g); say(SP.words[sDrag.v]); }
+  if(sDrag.g){ sDrag.g.style.left = e.clientX + 'px'; sDrag.g.style.top = e.clientY + 'px';
+    $('sBoard').querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));
+    document.elementFromPoint(e.clientX, e.clientY)?.closest('.scell.empty')?.classList.add('drop'); } });
+$('sBank').addEventListener('pointerup', e=>{ if(!sDrag) return; const d = sDrag; sDrag = null; if(!d.g) return;
+  sJustDragged = true; setTimeout(()=>sJustDragged = false, 60);
+  $('sBoard').querySelectorAll('.drop').forEach(x=>x.classList.remove('drop'));
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('.scell');
+  if(el && sudPlace(Number(el.dataset.a), d.v)){ d.g.remove(); return; }
+  const r = sTile(d.v)?.getBoundingClientRect(); if(!r){ d.g.remove(); return; }
+  d.g.classList.add('back'); requestAnimationFrame(()=>{ d.g.style.left = r.left + r.width/2 + 'px'; d.g.style.top = r.top + r.height/2 + 'px'; });
+  setTimeout(()=>{ d.g.remove(); reAnim(sTile(d.v), 'wob'); }, 380); });
+$('sBank').addEventListener('pointercancel', ()=>{ sDrag?.g?.remove(); sDrag = null; });
+$('sBank').addEventListener('click', e=>{ const t = e.target.closest('.stile'); if(!t || sJustDragged) return; sudSelect(Number(t.dataset.v)); });
+$('sHint').onclick = ()=>{
+  const empty = SP.cells.map((_,a)=>a).filter(a=>!SP.cells[a].given && !SP.cells[a].placed); if(!empty.length) return;
+  let a; if(sud.sel!=null) a = empty.find(b=>SP.sol[b]===sud.sel);
+  if(a==null){ const filled = b=>SP.cells[b].given || SP.cells[b].placed;
+    const opts = b=>sudRange(SP.n).filter(v=>!SUD_PEERS[SP.n][b].some(k=>filled(k) && SP.cells[k].v===v)).length;
+    a = empty.sort((x,y)=>opts(x)-opts(y))[0]; }
+  const v = SP.sol[a]; sud.hints++; SP.miss = 0; sud.sel = v; sudDraw();
+  const c = sCell(a); reAnim(c, 'hintc'); setTimeout(()=>c.classList.remove('hintc'), 2600); reAnim(sTile(v), 'speak');
+  $('sMsg').textContent = T('sudHere')(SP.words[v]);
+  say(`${SP.words[v]} goes here.`);
+};
+$('sShapes').onclick = ()=>{ opt.shapes = !opt.shapes; save(); sudDraw(); };
+$('sRule').onclick = e=>{ reAnim(e.currentTarget, 'speak'); $('sMsg').textContent = T('m_sudoku_d'); say('Put each word one time in every row, every column, and every box.'); };
+$('sWords').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; say(SP.words[Number(b.dataset.v)]); reAnim(b, 'speak'); };
+$('sRead').onclick = ()=>say(SP.words.join('. '));
+$('sNext').onclick = ()=>sudNew();
+
 // ---------- tlačítka ----------
 $('start').onclick = ()=>startGame();
 $('newRound').onclick = ()=>startGame();
@@ -969,7 +1219,7 @@ updateStars(false);
 renderSetup(); renderGrid();
 window.swReady = true;
 // jen pro automatické testy (adresa s ?test): přístup ke stavu hry
-if(/[?&]test\b/.test(location.search)) window.swTest = ()=>({GROUPS, words, I18N, session, i, memo, opt});
+if(/[?&]test\b/.test(location.search)) window.swTest = ()=>({GROUPS, words, I18N, session, i, memo, opt, sud, SP, sudMake, sudCount});
 }
 </script>
 <script>if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }</script>

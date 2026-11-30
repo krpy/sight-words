@@ -29,6 +29,12 @@ Vzhled je ve stylu iPhonu (iOS), ve světlém i tmavém režimu. Dole je tlačí
      se slovem se přečte nahlas.
 - **Vyslovování slov:** nastavení „Vyslovovat slova“ (výchozí zapnuté). Když se vypne, aplikace
   slova nečte nahlas nikde a „Najdi slovo“ se hraje podle obrázku. Hodí se, když už dítě slova umí.
+- **Slovní sudoku** (4. hra): každé slovo jednou v každém řádku, sloupci a čtverci. Slova se berou
+  z vybraných sad, mřížka 4 × 4 nebo 6 × 6 (nastavení „Mřížka“, jen u sudoku). Dítě klepne na slovo
+  a pak na políčko, nebo slovo přetáhne. Špatné slovo se nepoloží, políčko se zatřese a rozsvítí se
+  slovo, se kterým se tluče. Žárovka ukáže správné políčko, tlačítko s tvary zapne/vypne barvy
+  a tvary (pomoc pro nečtenáře). Kolo má 5 sudoku, každé má víc prázdných políček. Generátor vždy
+  vytvoří sudoku s jediným řešením. Podle návrhu „Word Sudoku“.
 - **Hodnocení:** na konci kola se ukáže výsledek a dítě dostane hvězdičky. K tomu se objeví konfety
   a včelka. Zvuky se tvoří přímo v prohlížeči a ve výchozím stavu jsou vypnuté.
 - **K opakování:** slova, ve kterých dítě chybovalo, se přidají do zvláštní sady „K opakování“.
@@ -76,7 +82,7 @@ staré verze.
 | `sw_sel` | vybrané sady |
 | `sw_n` | počet slov na kolo |
 | `sw_miss` | slova k opakování |
-| `sw_opt` | nastavení: zvolená hra, obrázek hned, zvukové efekty, vyslovování slov, počet a jména hráčů, doba otočení karet v pexesu |
+| `sw_opt` | nastavení: zvolená hra, obrázek hned, zvukové efekty, vyslovování slov, počet a jména hráčů, doba otočení karet v pexesu, velikost sudoku, barvy a tvary v sudoku |
 | `sw_stars` | počet nasbíraných hvězdiček |
 | `sw_lang` | jazyk rozhraní (`en` / `cs`) |
 
