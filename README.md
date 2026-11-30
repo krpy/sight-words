@@ -27,6 +27,11 @@ Vzhled je ve stylu iPhonu (iOS), ve světlém i tmavém režimu. Dole je tlačí
      vyhlásí vítěz nebo remíza. Nastavení „Ukázat karty na“ (1–4 s, výchozí 1 s) určuje, jak dlouho
      zůstanou otočené karty, které k sobě nepatří; menší děti potřebují víc času. Každá otočená karta
      se slovem se přečte nahlas.
+     **Proti robotovi:** v nastavení „Hráči“ je tlačítko s robotem. Dítě pak hraje proti robotovi,
+     který tahá sám (dítě mezitím nemůže klepat). Robot má 4 úrovně (posuvník; kartičky pod ním ukazují, kolik si pamatuje) podle toho, kolik si pamatuje
+     z otočených karet (svých i dítěte): Lehký 1 z 5, Střední 1 ze 4, Pokročilý 1 ze 3, Nejlepší 2 ze 3.
+     Zná-li obě karty dvojice, otočí je; jinak otočí kartu, kterou nezná, a pokud k ní zná pár,
+     otočí ho. Hvězdičky: výhra 3, remíza 2, prohra 1. Jméno se zadává jen pro dítě.
 - **Vyslovování slov:** nastavení „Vyslovovat slova“ (výchozí zapnuté). Když se vypne, aplikace
   slova nečte nahlas nikde a „Najdi slovo“ se hraje podle obrázku. Hodí se, když už dítě slova umí.
 - **Slovní sudoku** (4. hra): každé slovo jednou v každém řádku, sloupci a čtverci. Slova se berou
@@ -82,7 +87,7 @@ staré verze.
 | `sw_sel` | vybrané sady |
 | `sw_n` | počet slov na kolo |
 | `sw_miss` | slova k opakování |
-| `sw_opt` | nastavení: zvolená hra, obrázek hned, zvukové efekty, vyslovování slov, počet a jména hráčů, doba otočení karet v pexesu, velikost sudoku, barvy a tvary v sudoku |
+| `sw_opt` | nastavení: zvolená hra, obrázek hned, zvukové efekty, vyslovování slov, počet a jména hráčů, doba otočení karet v pexesu, hra proti robotovi a jeho úroveň (`bot`, `robot`), velikost sudoku, barvy a tvary v sudoku |
 | `sw_stars` | počet nasbíraných hvězdiček |
 | `sw_lang` | jazyk rozhraní (`en` / `cs`) |
 

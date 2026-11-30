@@ -455,3 +455,49 @@ test('sudoku 6×6 potřebuje aspoň 6 různých slov', async ({ page }) => {
   await page.reload();
   await expect(page.locator('#sizeSeg [data-z="6"]')).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('pexeso proti robotovi: robot hraje sám, úroveň se uloží, hra dojde do konce', async ({ page }) => {
+  await open(page);
+  await page.click('.mode[data-m=memo]');
+  await expect(page.locator('#botRow')).toBeHidden();
+  await page.click('#players [data-p="r"]');
+  await expect(page.locator('#botRow')).toBeVisible();
+  await expect(page.locator('#nameRows input')).toHaveCount(1);
+  await page.locator('#botRange').fill('4');
+  await expect(page.locator('#botName')).toHaveText('Best');
+  await expect(page.locator('#botCards i.on')).toHaveCount(2);
+  await expect(page.locator('#botDesc')).toHaveText('Remembers 2 of every 3 cards it sees.');
+  await page.reload();
+  await expect(page.locator('#botRange')).toHaveValue('4');
+  await page.click('#botScale [data-r="1"]');
+  await expect(page.locator('#botCards i')).toHaveCount(5);
+  await page.locator('#botRange').fill('4');
+  await expect(page.locator('#startLbl')).toContainText('vs robot');
+  await page.click('#start');
+  await expect(page.locator('#memoPlayers .pl')).toHaveCount(2);
+  await expect(page.locator('#memoPlayers .pl.p2')).toContainText('Robot');
+  const { memo } = await state(page);
+  const pairs = {};
+  memo.cards.forEach((c, k) => (pairs[c.w] = pairs[c.w] || []).push(k));
+  const list = Object.values(pairs);
+  // dítě netrefí → hraje robot
+  await page.click(`.mc[data-k="${list[0][0]}"]`);
+  await page.click(`.mc[data-k="${list[1][0]}"]`);
+  await expect(page.locator('#turnToast')).toHaveText('Robot’s turn');
+  // dokud hra neskončí: když je na tahu dítě, najde další dvojici; robot hraje sám
+  const gone = () => page.evaluate(() => [...document.querySelectorAll('.mc')].map(e => e.classList.contains('done') || e.classList.contains('gone')));
+  for (let guard = 0; guard < 200 && !(await page.locator('#stDone').isVisible()); guard++) {
+    const s = await page.evaluate(() => { const m = window.swTest().memo; return { cur: m.cur, lock: m.lock, open: m.open.length, found: m.found, pairs: m.pairs }; });
+    if (s.cur !== 0 || s.lock || s.open || s.found === s.pairs) { await page.waitForTimeout(250); continue; }
+    const g = await gone();
+    const pair = list.find(([a]) => !g[a]);
+    if (!pair) { await page.waitForTimeout(250); continue; }
+    await page.click(`.mc[data-k="${pair[0]}"]`);
+    await page.click(`.mc[data-k="${pair[1]}"]`);
+    await page.waitForTimeout(500);
+  }
+  await expect(page.locator('#stDone')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('#doneList')).toContainText('Robot: ');
+  const end = await state(page);
+  expect(end.memo.score[0] + end.memo.score[1]).toBe(end.memo.pairs);
+});
