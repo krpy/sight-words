@@ -212,6 +212,22 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
 .memoInfo{margin:0; font-weight:600; color:var(--muted); text-align:center}
 .grow[hidden]{display:none}
 .names[hidden]{display:none}
+.grow.col{flex-direction:column; align-items:stretch; gap:8px; padding-top:12px; padding-bottom:12px}
+.grow.col .seg{width:100%}
+.botDesc{font-size:13px; color:var(--muted)}
+.botHead{display:flex; justify-content:space-between; align-items:baseline; gap:10px}
+.botHead b{font-weight:700; color:var(--blue)}
+:root[data-theme="dark"] .botHead b{color:var(--link)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .botHead b{color:var(--link)} }
+#botRange{width:100%; margin:4px 0 0; height:28px; accent-color:var(--blue); cursor:pointer}
+.botScale{display:flex; justify-content:space-between; margin-top:-4px}
+.botScale button{border:0; background:none; padding:4px 0; font-size:13px; color:var(--muted); cursor:pointer}
+.botScale button[aria-pressed=true]{color:var(--ink); font-weight:700}
+.botMem{display:flex; align-items:center; gap:10px}
+.memCards{display:flex; gap:3px; flex:none}
+.memCards i{width:13px; height:18px; border-radius:3px; background:var(--fill); box-shadow:inset 0 0 0 1.5px var(--line)}
+.memCards i.on{background:var(--purple); box-shadow:none}
+.seg .botBtn svg{width:18px; height:18px; display:block; margin:0 auto}
 .names .grow{padding-left:0}
 .names .grow + .grow{border-top:1px solid var(--line)}
 .names label{display:flex; align-items:center; gap:8px; color:var(--muted); font-size:15px; white-space:nowrap}
@@ -384,8 +400,14 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
       </div>
       <div class='grow' id='playersRow' hidden><span data-i='players'>Players</span>
         <div class='seg' id='players' role='group' data-ia='players' aria-label='Players'>
-          <button data-p='1'>1</button><button data-p='2'>2</button><button data-p='3'>3</button><button data-p='4'>4</button>
+          <button data-p='1'>1</button><button data-p='2'>2</button><button data-p='3'>3</button><button data-p='4'>4</button><button data-p='r' class='botBtn' data-ia='vsBot' aria-label='Against the robot'><svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><rect x='4' y='8' width='16' height='12' rx='3'/><path d='M12 8V4.5'/><circle cx='12' cy='3.5' r='1.2' fill='currentColor'/><circle cx='9' cy='13.5' r='1.3' fill='currentColor' stroke='none'/><circle cx='15' cy='13.5' r='1.3' fill='currentColor' stroke='none'/><path d='M9.5 17h5M2 13v3M22 13v3'/></svg></button>
         </div>
+      </div>
+      <div class='grow col' id='botRow' hidden>
+        <div class='botHead'><span data-i='botT'>Robot</span><b id='botName'></b></div>
+        <input type='range' id='botRange' min='1' max='4' step='1' data-ia='botT' aria-label='Robot'>
+        <div class='botScale' id='botScale'><button type='button' data-r='1' data-i='bot1'>Easy</button><button type='button' data-r='2' data-i='bot2'>Medium</button><button type='button' data-r='3' data-i='bot3'>Clever</button><button type='button' data-r='4' data-i='bot4'>Best</button></div>
+        <div class='botMem'><span class='memCards' id='botCards' aria-hidden='true'></span><small class='botDesc' id='botDesc'></small></div>
       </div>
       <div class='names' id='nameRows' hidden></div>
       <div class='grow' id='sizeRow' hidden><span data-i='grid'>Grid</span>
@@ -529,6 +551,8 @@ if(![4,6].includes(opt.sud)) opt.sud = 4;                       // velikost slov
 if(typeof opt.shapes !== 'boolean') opt.shapes = true;          // barvy a tvary v sudoku (pomoc pro nečtenáře)
 if(typeof opt.voice !== 'boolean') opt.voice = true;            // vyslovování slov, výchozí zapnuté
 if(![1,2,3,4].includes(opt.players)) opt.players = 1;          // počet hráčů v pexesu
+if(typeof opt.bot !== 'boolean') opt.bot = false;               // pexeso proti robotovi
+if(![1,2,3,4].includes(opt.robot)) opt.robot = 1;              // úroveň robota
 if(![1,2,3,4].includes(opt.flip)) opt.flip = 1;
 opt.names = (Array.isArray(opt.names) ? opt.names : []).slice(0,4).map(x=>typeof x==='string' ? x.slice(0,14) : '');   // jména hráčů v pexesu                // jak dlouho (s) zůstanou otočené karty, které k sobě nepatří
 let stars = Number(store.get('sw_stars', 0)); if(!Number.isFinite(stars) || stars < 0) stars = 0;
@@ -541,7 +565,7 @@ let lang = store.get('sw_lang', 'en'); if(lang!=='en' && lang!=='cs') lang = 'en
 const I18N = {
  en:{title:'Sight words with pictures', stars:'Stars collected', cards:'Cards', play:'Play',
   kicker:'Sight words', q0:'What shall we play today?', game:'Game', sets:'Word sets', inGame:'In the game', settings:'Settings', close:'Close',
-  nWords:n=>`${n} ${n===1?'word':'words'}`, startN:(k,memo,pl)=>memo ? `Start · ${k} pairs` + (pl>1 ? ` · ${pl} players` : '') : `Start · ${k} ${k===1?'word':'words'}`,
+  nWords:n=>`${n} ${n===1?'word':'words'}`, startN:(k,memo,pl,bot)=>memo ? `Start · ${k} pairs` + (bot ? ' · vs robot' : pl>1 ? ` · ${pl} players` : '') : `Start · ${k} ${k===1?'word':'words'}`,
   per:'Words per round', all:'All',
   m_read:'Reading with a grown-up', m_read_d:'The child reads, you mark whether they know the word.',
   m_find:'Find the word', m_find_d:'The device says a word, the child finds it among three. Kids can play alone.', m_find_d2:'The child finds the word that matches the picture. Kids can play alone.',
@@ -553,7 +577,8 @@ const I18N = {
   sudRule:'How to play', sudShapes:'Colours and shapes', sudHintA:'Hint', sudPractised:'Words practised: ',
   d_sudoku:(r,m,h)=>`All ${r} puzzles solved. Mistakes: ${m} · Hints: ${h}.`,
   m_memo:'Memory game', m_memo_d:'Match each word with its picture (up to 6 pairs).',
-  o_pics:'Show picture right away', o_sound:'Sound effects', o_voice:'Say words aloud', players:'Players', onTurn:'Turn', flipT:'Show cards for',
+  o_pics:'Show picture right away', o_sound:'Sound effects', o_voice:'Say words aloud', players:'Players', vsBot:'Against the robot', botT:'Robot', bot1:'Easy', bot2:'Medium', bot3:'Clever', bot4:'Best', robot:'Robot',
+  botDesc:(a,b)=>`Remembers ${a} of every ${b} cards it sees.`, botLost:'The robot was lucky this time. Try again?', onTurn:'Turn', flipT:'Show cards for',
   player:n=>`Player ${n}`, turn:nm=>`${nm}’s turn`, memoInfoM:(f,p)=>`Found ${f} of ${p}`,
   winner:nm=>`${nm} wins!`, tie:'It’s a draw!', tieMsg:ns=>`${ns.join(' and ')} found the same number of pairs.`, names:'Player names', scores:'Pairs found: ', start:'Start', sayTip:'Tap a card to hear how the word sounds.',
   reveal:'Show picture', hide:'Hide picture', listen:'Listen', yes:'✓ Knows it', no:'✗ Not yet', replay:'Play the word again',
@@ -573,7 +598,7 @@ const I18N = {
   d_memo:(p,m,low)=>`All ${p} pairs found in ${m} ${m===1?'move':'moves'}.`+(low?' Memory gets better with practice – try again?':'')},
  cs:{title:'Sight words s obrázky', stars:'Nasbírané hvězdičky', cards:'Karty', play:'Hrát',
   kicker:'Sight words', q0:'Co si dnes zahrajeme?', game:'Hra', sets:'Sady slov', inGame:'Ve hře budou', settings:'Nastavení', close:'Zavřít',
-  nWords:n=>`${n} ${plural(n)}`, startN:(k,memo,pl)=>memo ? `Začít · ${k} ${pDvojic(k)}` + (pl>1 ? ` · ${pl} hráči` : '') : `Začít · ${k} ${plural(k)}`,
+  nWords:n=>`${n} ${plural(n)}`, startN:(k,memo,pl,bot)=>memo ? `Začít · ${k} ${pDvojic(k)}` + (bot ? ' · s robotem' : pl>1 ? ` · ${pl} hráči` : '') : `Začít · ${k} ${plural(k)}`,
   per:'Slov v kole', all:'Vše',
   m_read:'Čtení s rodičem', m_read_d:'Dítě čte, vy označujete, jestli slovo umí.',
   m_find:'Najdi slovo', m_find_d:'Telefon slovo řekne, dítě ho najde mezi třemi. Zvládne samo.', m_find_d2:'Dítě hledá slovo, které patří k obrázku. Zvládne samo.',
@@ -585,7 +610,8 @@ const I18N = {
   sudRule:'Jak se hraje', sudShapes:'Barvy a tvary', sudHintA:'Nápověda', sudPractised:'Procvičená slova: ',
   d_sudoku:(r,m,h)=>`Všech ${r} sudoku vyřešeno. Chyby: ${m} · Nápovědy: ${h}.`,
   m_memo:'Pexeso', m_memo_d:'Hledání dvojic slovo + obrázek (nejvýš 6 dvojic).',
-  o_pics:'Obrázek ukázat hned', o_sound:'Zvukové efekty', o_voice:'Vyslovovat slova', players:'Hráči', onTurn:'Na tahu', flipT:'Ukázat karty na',
+  o_pics:'Obrázek ukázat hned', o_sound:'Zvukové efekty', o_voice:'Vyslovovat slova', players:'Hráči', vsBot:'Proti robotovi', botT:'Robot', bot1:'Lehký', bot2:'Střední', bot3:'Pokročilý', bot4:'Nejlepší', robot:'Robot',
+  botDesc:(a,b)=>`Pamatuje si ${a} z ${b} otočených karet.`, botLost:'Tentokrát měl robot štěstí. Zkusíme to znovu?', onTurn:'Na tahu', flipT:'Ukázat karty na',
   player:n=>`Hráč ${n}`, turn:nm=>`Na tahu: ${nm}`, memoInfoM:(f,p)=>`Nalezeno ${f} z ${p}`,
   winner:nm=>`Vyhrává ${nm}!`, tie:'Remíza!', tieMsg:ns=>`Stejný počet dvojic: ${ns.join(' a ')}.`, names:'Jména hráčů', scores:'Nalezené dvojice: ', start:'Začít', sayTip:'Klepněte na kartu a uslyšíte, jak se slovo čte.',
   reveal:'Ukázat obrázek', hide:'Schovat obrázek', listen:'Poslechnout', yes:'✓ Umí', no:'✗ Ještě ne', replay:'Přehrát slovo znovu',
@@ -650,7 +676,14 @@ function renderSetup(){
   $('sizeRow').hidden = opt.mode!=='sudoku';
   $('sizeSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(Number(b.dataset.z)===opt.sud)));
   $('flipSeg').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(Number(b.dataset.s)===opt.flip)));
-  $('players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(Number(b.dataset.p)===opt.players)));
+  $('players').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.p==='r' ? opt.bot : !opt.bot && Number(b.dataset.p)===opt.players)));
+  $('botRow').hidden = opt.mode!=='memo' || !opt.bot;
+  const [ma, mb] = BOT_MEM[opt.robot], rng = $('botRange');
+  rng.value = String(opt.robot); rng.setAttribute('aria-valuetext', T('bot'+opt.robot));
+  $('botName').textContent = T('bot'+opt.robot);
+  $('botScale').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(Number(b.dataset.r)===opt.robot)));
+  $('botCards').innerHTML = Array.from({length: mb}, (_,k)=>`<i class='${k<ma ? 'on' : ''}'></i>`).join('');   // plné = zapamatované
+  $('botDesc').textContent = T('botDesc')(ma, mb);
   $('voiceRow').hidden = !canSay; $('optVoice').checked = opt.voice;
   $('say').hidden = !voiceOn(); $('sayTip').hidden = !voiceOn();
   seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.n===String(howMany))));
@@ -673,17 +706,17 @@ function renderSetup(){
     text = T('sumRead')(n,k);
   }
   $('summary').textContent = text;
-  $('startLbl').textContent = !ok ? T('start') : opt.mode==='sudoku' ? T('startSud')(k) : T('startN')(k, opt.mode==='memo', opt.players);
+  $('startLbl').textContent = !ok ? T('start') : opt.mode==='sudoku' ? T('startSud')(k) : T('startN')(k, opt.mode==='memo', opt.players, opt.bot);
   $('start').disabled = !ok;
 }
 let namesKey = '';
 function renderNames(){
-  const box = $('nameRows'), show = opt.mode==='memo' && opt.players > 1;
+  const box = $('nameRows'), cnt = opt.bot ? 1 : opt.players, show = opt.mode==='memo' && (cnt > 1 || opt.bot);
   box.hidden = !show;
-  const key = show ? opt.players + lang : '';
+  const key = show ? cnt + lang : '';
   if(key === namesKey) return;
   namesKey = key;
-  box.innerHTML = show ? Array.from({length: opt.players}, (_,k)=>`<div class='grow p${k+1}'><label for='pname${k}'><i></i>${T('player')(k+1)}</label><input id='pname${k}' data-k='${k}' type='text' maxlength='14' autocomplete='off' enterkeyhint='done' placeholder='${T('player')(k+1)}' value='${esc(opt.names[k] || '')}'></div>`).join('') : '';
+  box.innerHTML = show ? Array.from({length: cnt}, (_,k)=>`<div class='grow p${k+1}'><label for='pname${k}'><i></i>${T('player')(k+1)}</label><input id='pname${k}' data-k='${k}' type='text' maxlength='14' autocomplete='off' enterkeyhint='done' placeholder='${T('player')(k+1)}' value='${esc(opt.names[k] || '')}'></div>`).join('') : '';
 }
 $('nameRows').oninput = e=>{ const el = e.target.closest('input'); if(!el) return; opt.names[Number(el.dataset.k)] = el.value.slice(0,14); save(); };
 $('nameRows').onkeydown = e=>{ if(e.key==='Enter') e.target.blur(); };
@@ -699,7 +732,9 @@ $('optPics').onchange = ()=>{ opt.pics = $('optPics').checked; save(); };
 $('optVoice').onchange = ()=>{ opt.voice = $('optVoice').checked; save(); renderSetup(); if(voiceOn()) say('hello'); };
 $('sizeSeg').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; opt.sud = Number(b.dataset.z); save(); renderSetup(); };
 $('flipSeg').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; opt.flip = Number(b.dataset.s); save(); renderSetup(); };
-$('players').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; opt.players = Number(b.dataset.p); save(); renderSetup(); };
+$('players').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; if(b.dataset.p==='r') opt.bot = true; else { opt.bot = false; opt.players = Number(b.dataset.p); } save(); renderSetup(); };
+$('botRange').oninput = ()=>{ opt.robot = Number($('botRange').value); save(); renderSetup(); };
+$('botScale').onclick = e=>{ const b = e.target.closest('button'); if(!b) return; opt.robot = Number(b.dataset.r); save(); renderSetup(); };
 $('optSound').onchange = ()=>{ opt.sound = $('optSound').checked; save(); if(opt.sound) play('ok'); };
 
 // ---------- hvězdičky ----------
@@ -826,7 +861,7 @@ function exitPlay(){
   document.body.classList.remove('playing');
   setView('play');
   STAGES.forEach(s=>{ $(s).hidden = true; });
-  fx.innerHTML = ''; clearTimeout(timer);
+  fx.innerHTML = ''; clearTimeout(timer); clearTimeout(botTimer);
   try{ if(canSay) speechSynthesis.cancel(); }catch(e){}
   renderSetup(); renderGrid();
 }
@@ -963,9 +998,10 @@ let memo = {cards:[], open:[], moves:0, pairs:0, found:0, lock:false};
 function startMemo(){
   const ws = mix(uniq(pool())).slice(0, memoPairs());
   if(ws.length < 2) return;
-  const n = opt.players;
+  const n = opt.bot ? 2 : opt.players;
+  clearTimeout(botTimer);
   memo = {cards: mix(ws.flatMap(x=>[{w:x.w, t:'w'}, {w:x.w, t:'p'}])), open:[], moves:0, pairs:ws.length, found:0, lock:false,
-          players:n, cur:0, score:Array(n).fill(0)};
+          players:n, cur:0, score:Array(n).fill(0), bot:opt.bot, mem:new Set()};
   fx.innerHTML = '';
   enterStage('stMemo');
   $('memo').innerHTML = memo.cards.map((c,k)=>`<button class='mc' data-k='${k}' aria-label='${T('card')(k+1)}'><span class='in'><span class='b'>${STAR()}</span><span class='f ${c.t}'>${c.t==='w' ? `<span>${c.w}</span>` : fixSvg(byW[c.w].svg, 'm'+k)}</span></span></button>`).join('');
@@ -973,7 +1009,7 @@ function startMemo(){
   if(n > 1) turnToast();
 }
 const esc = t=>String(t).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const pName = k=>(opt.names[k] || '').trim() || T('player')(k+1);   // jméno hráče, jinak „Hráč N“
+const pName = k=>memo.bot && k===1 ? T('robot') : (opt.names[k] || '').trim() || T('player')(k+1);   // jméno hráče, jinak „Hráč N“
 let toastTimer = 0;
 function turnToast(){   // krátké oznámení v barvě hráče, kdo je na tahu
   const t = $('turnToast');
@@ -1003,10 +1039,14 @@ function layoutMemo(){
 }
 window.addEventListener('resize', ()=>{ if(!$('stMemo').hidden) layoutMemo(); });
 $('memo').onclick = e=>{
-  const b = e.target.closest('.mc'); if(!b || memo.lock) return;
-  if(b.classList.contains('open') || b.classList.contains('done') || b.classList.contains('gone')) return;
-  const k = Number(b.dataset.k);
+  const b = e.target.closest('.mc'); if(!b || memo.lock || botTurn()) return;   // když hraje robot, dítě čeká
+  flipMemo(Number(b.dataset.k));
+};
+function flipMemo(k){
+  const b = $('memo').children[k];
+  if(!b || b.classList.contains('open') || b.classList.contains('done') || b.classList.contains('gone')) return;
   b.classList.add('open'); memo.open.push(k); play('flip');
+  if(memo.bot && Math.random() < BOT_MEM[opt.robot][0] / BOT_MEM[opt.robot][1]) memo.mem.add(k);   // robot si kartu (možná) zapamatuje
   if(memo.cards[k].t === 'w') say(memo.cards[k].w);          // slovo se přečte u první i druhé karty
   if(memo.open.length < 2) return;
   memo.moves++; memoInfo();
@@ -1020,15 +1060,41 @@ $('memo').onclick = e=>{
       const ea = els[a], ec = els[c];
       setTimeout(()=>{ ea.classList.add('gone'); ec.classList.add('gone'); }, reduce ? 200 : 700);
       if(memo.found === memo.pairs) later(finishMemo, 1300);
+      else if(botTurn()) botLater(robotPlay, 900);         // robot našel dvojici → hraje znovu
     }, 450);
   } else {
     later(()=>{
       els[a].classList.remove('open'); els[c].classList.remove('open');
       memo.open = []; memo.lock = false;
       if(memo.players > 1){ memo.cur = (memo.cur + 1) % memo.players; memoInfo(); turnToast(); }   // netrefa → další hráč
+      if(botTurn()) botLater(robotPlay, 1200);
     }, opt.flip * 1000);
   }
-};
+}
+// ---------- robot v pexesu ----------
+// Každou otočenou kartu (svou i dítěte) si robot zapamatuje s pravděpodobností podle úrovně.
+// Na tahu: zná-li obě karty nějaké dvojice, otočí je. Jinak otočí kartu, kterou nezná;
+// pokud k ní zná druhou do páru, otočí ji, jinak zkusí další neznámou kartu.
+const BOT_MEM = {1:[1,5], 2:[1,4], 3:[1,3], 4:[2,3]};   // pamatuje si a z b otočených karet
+let botTimer = 0;
+const botTurn = ()=>memo.bot && memo.cur === 1;
+function botLater(fn, ms){ clearTimeout(botTimer); botTimer = setTimeout(fn, ms); }
+function robotPlay(){
+  if(!botTurn() || memo.found === memo.pairs || $('stMemo').hidden || memo.lock) return;
+  const els = $('memo').children, all = memo.cards.map((_,k)=>k);
+  const live = k=>!els[k].classList.contains('done') && !els[k].classList.contains('gone');
+  const known = ()=>[...memo.mem].filter(live);
+  const partner = a=>known().find(z=>z!==a && memo.cards[z].w===memo.cards[a].w);
+  let a = known().find(x=>partner(x) != null);
+  if(a == null){ const unk = all.filter(k=>live(k) && !memo.mem.has(k)); a = pick(unk.length ? unk : all.filter(live)); }
+  flipMemo(a);
+  botLater(()=>{
+    if($('stMemo').hidden) return;
+    let b = partner(a);
+    if(b == null){ const unk = all.filter(k=>k!==a && live(k) && !memo.mem.has(k)); b = pick(unk.length ? unk : all.filter(k=>k!==a && live(k))); }
+    flipMemo(b);
+  }, 1000);
+}
 function finishMemo(){
   const p = memo.pairs, m = memo.moves;
   if(memo.players > 1){
@@ -1036,6 +1102,10 @@ function finishMemo(){
     const title = win.length===1 ? T('winner')(pName(win[0]-1)) : T('tie');
     const msg = win.length===1 ? '' : T('tieMsg')(win.map(n=>pName(n-1)));
     const list = T('scores') + memo.score.map((sc,k)=>`${pName(k)}: ${sc}`).join(' · ');
+    if(memo.bot){   // proti robotovi: výhra 3 hvězdičky, remíza 2, prohra 1
+      const tier = win.length > 1 ? 'soso' : win[0]===1 ? 'great' : 'low';
+      return showDone(tier, false, tier==='low' ? T('botLost') : msg, [], title, list);
+    }
     return showDone('great', false, msg, [], title, list);
   }
   const tier = m <= Math.ceil(p * 1.6) ? 'great' : (m <= Math.ceil(p * 2.5) ? 'soso' : 'low');
