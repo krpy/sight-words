@@ -50,6 +50,8 @@ Vzhled je ve stylu iPhonu (iOS), ve světlém i tmavém režimu. Dole je tlačí
 | Soubor | K čemu je |
 |---|---|
 | `index.html` | Celá aplikace v jednom souboru: HTML, CSS, JavaScript i obrázky (SVG přímo v kódu). Nic se nesestavuje. |
+| `worker.js` | Serverová část na Cloudflare: anonymní počítadlo (`/api/e`) a data pro přehled (`/api/stats`). Ostatní adresy obsluhuje Cloudflare přímo jako statické soubory. Na web se jako soubor nenahrává. |
+| `stats.html` | Přehled hraní pro správce na adrese `/stats` (chráněný heslem). |
 | `sw.js` | Service worker pro offline režim. Když je připojení, načte nejnovější verzi, jinak uloženou kopii. Ukládá si i písmo Andika z Google Fonts. |
 | `manifest.webmanifest` | Název, barvy a ikony pro instalaci na plochu (PWA). |
 | `icon-*.png`, `apple-touch-icon.png` | Ikony aplikace. |
@@ -90,6 +92,8 @@ staré verze.
 | `sw_opt` | nastavení: zvolená hra, obrázek hned, zvukové efekty, vyslovování slov, počet a jména hráčů, doba otočení karet v pexesu, hra proti robotovi a jeho úroveň (`bot`, `robot`), velikost sudoku, barvy a tvary v sudoku |
 | `sw_stars` | počet nasbíraných hvězdiček |
 | `sw_lang` | jazyk rozhraní (`en` / `cs`) |
+| `sw_pid` | anonymní náhodné id zařízení (posílá se do počítadla, v aplikaci se neukazuje) |
+| `sw_wins` | kódy pokladu za poraženého robota na úrovni Nejlepší (posledních 10) |
 
 ## Jak přidat nová slova
 
@@ -139,6 +143,34 @@ Slovo uvedené v `GROUPS`, které v `words` chybí, se tiše přeskočí.
   `CACHE = 'sight-words-v1'`. Staré cache se tím smažou. `index.html` se díky strategii
   „nejdřív síť“ aktualizuje i bez toho.
 
+## Počítadlo hraní a poklad za robota
+
+Aplikace posílá do vlastního anonymního počítadla tři druhy událostí: otevření aplikace, začátek hry
+a konec kola. U hry posílá, o kterou jde, na konci počet hvězdiček a u pexesa počet hráčů, úroveň robota
+a výsledek proti robotovi. Ke každé události patří anonymní id zařízení a id spuštění aplikace (session).
+**Neposílají se jména hráčů, slova, IP adresy ani nic dalšího.** Počítá se jen na ostré adrese
+`sight-words.krpata66.workers.dev`; zkušební verze a testy nic neposílají (testy jen s `?track`).
+
+- **V aplikaci uživatel žádné výsledky počítadla nevidí** (žádný kód hráče, žebříček ani skóre).
+  Jediná výjimka je **poklad**: kdo porazí robota v pexesu na úrovni Nejlepší, uvidí na konci
+  „tajný kód pokladu“ (např. `ROBOT-7K3QX`) s prosbou, aby ho rodiče poslali autorovi. Posledních 10 kódů
+  zůstane v zařízení v Nastavení (`sw_wins`). Stejný kód se uloží do počítadla spolu s datem, časem
+  a hrubým typem zařízení (iPhone / iPad / Android / počítač), takže kód nejde vymyslet a vítěze jde ověřit.
+  Žádný fingerprint zařízení se neukládá.
+- **Přehled** je na adrese `/stats` (soubor `stats.html`) a vidí ho jen správce s heslem: vítězové nad
+  robotem Nejlepší za celou dobu, počet zařízení, otevření, dohraných kol, průměr hvězdiček na kolo
+  a na session, nejaktivnější zařízení týdne (anonymní označení jako `LIŠKA-472`, odvozené z id; v aplikaci
+  se neukazuje), hry a kola po dnech. Týdny jsou od pondělí do neděle podle českého času.
+- Data ukládá `worker.js` do databáze **Cloudflare D1** `sight-words-stats` (tabulka `ev`, vytvoří se sama).
+  Z jednoho zařízení se za den uloží nejvýš 500 událostí.
+
+### Nastavení v Cloudflare (jednorázově)
+
+1. **Databáze:** Cloudflare → *Storage & Databases* → *D1* → *Create database*, název
+   `sight-words-stats`. Její *Database ID* je ve `wrangler.jsonc`.
+2. **Heslo k přehledu:** *Workers & Pages* → `sight-words` → *Settings* → *Variables and Secrets* →
+   *Add*, typ **Secret**, název `STATS_KEY`, hodnota = heslo. Bez něj přehled ukáže, že heslo chybí.
+
 ## Návštěvnost
 
 Na konci `index.html` je skript **Cloudflare Web Analytics**. Počítá zobrazení stránky a návštěvy,
@@ -158,7 +190,9 @@ i telefonu a kontrolují:
 - **„K opakování“:** chybné slovo se uloží, i po načtení stránky, a po správné odpovědi zmizí,
 - **jazyk** se přepne a zůstane,
 - **poškozená uložená data** aplikaci neshodí a záchranná síť funguje,
-- na stránce nejsou **chyby JavaScriptu** a nepřetéká do strany.
+- na stránce nejsou **chyby JavaScriptu** a nepřetéká do strany,
+- **počítadlo:** aplikace posílá jen povolené anonymní údaje a jen s `?track`; serverová část
+  (`tests/worker.spec.js`) ukládá události a správně počítá přehled (místo D1 je SQLite v paměti).
 
 Testy čtou stav hry přes `window.swTest`, který existuje jen s `?test` v adrese.
 

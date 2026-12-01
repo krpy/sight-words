@@ -105,6 +105,12 @@ h2{margin:0; font-size:22px; line-height:28px; font-weight:700}
 .poolBox{margin-top:12px; background:var(--surface); border-radius:16px; padding:14px 16px; display:flex; flex-direction:column; gap:6px}
 .poolBox .lbl{font-size:13px; font-weight:600; color:var(--muted); text-transform:uppercase}
 .poolWords{font-family:var(--read); font-size:18px; line-height:27px; overflow-wrap:anywhere}
+.treasure{display:flex; flex-direction:column; align-items:center; gap:4px; padding:12px 16px; border-radius:18px; background:#FFF4CC; color:#1C1C1E; box-shadow:inset 0 0 0 2px #FFC93C; flex:none}
+.treasure[hidden]{display:none}
+.treasure b{font-size:17px}
+.treasure .trCode{font-family:var(--read); font-size:clamp(1.6rem,6vh,2.2rem); font-weight:700; letter-spacing:1px; user-select:all}
+.treasure small{font-size:13px; color:#6C6C70; text-align:center}
+.pcode{font-family:var(--read); font-size:18px; letter-spacing:.5px; white-space:nowrap}
 .summary{margin:8px 4px 0; font-size:13px; color:var(--muted)}
 
 /* 3. nastavení */
@@ -423,7 +429,9 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
       <label class='grow sw' id='voiceRow'><span data-i='o_voice'></span><input type='checkbox' id='optVoice'></label>
       <label class='grow sw'><span data-i='o_pics'></span><input type='checkbox' id='optPics'></label>
       <label class='grow sw'><span data-i='o_sound'></span><input type='checkbox' id='optSound'></label>
+      <div class='grow' id='winRow' hidden><span data-i='winRow'>Robot treasure code</span><b class='pcode' id='winCodeSet'></b></div>
     </div>
+    <p class='summary' data-i='trackNote'></p>
   </section>
 
   <p class='sayTip' id='sayTip' data-i='sayTip' hidden></p>
@@ -489,6 +497,7 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
       <div class='doneTitle' id='doneTitle'></div>
       <p class='doneMsg' id='doneMsg'></p>
       <p class='hint' id='doneList'></p>
+      <div class='treasure' id='treasure' hidden><b data-i='tr_t'></b><span class='trCode' id='trCode'></span><small data-i='tr_d'></small></div>
       <div class='actions'>
         <button class='btn primary' id='again' data-i='again'></button>
         <button class='btn' id='newRound' data-i='newRound'></button>
@@ -558,6 +567,39 @@ opt.names = (Array.isArray(opt.names) ? opt.names : []).slice(0,4).map(x=>typeof
 let stars = Number(store.get('sw_stars', 0)); if(!Number.isFinite(stars) || stars < 0) stars = 0;
 function save(){ store.set('sw_sel',[...sel]); store.set('sw_n',howMany); store.set('sw_miss',miss); store.set('sw_opt',opt); store.set('sw_stars',stars); }
 
+// ---------- anonymní počítadlo ----------
+// Aplikace posílá na /api/e jen: anonymní id zařízení, id spuštění, druh události (otevření, začátek a konec hry),
+// hru, hvězdičky, počet hráčů, úroveň robota a výsledek. Žádná jména ani slova. Počítá se jen na ostré adrese
+// (zkušební verze a testy bez ?track nic neposílají). Serverová část je ve worker.js, přehled ve stats.html.
+const TRACK = location.hostname === 'sight-words.krpata66.workers.dev' || /[?&]track\b/.test(location.search);
+function randHex(n){
+  const a = new Uint8Array(n);
+  try{ crypto.getRandomValues(a); }catch(e){ for(let k=0; k<n; k++) a[k] = Math.random()*256 | 0; }
+  return Array.from(a, b=>b.toString(16).padStart(2,'0')).join('');
+}
+let pid = store.get('sw_pid'); if(typeof pid !== 'string' || !/^[0-9a-f]{32}$/.test(pid)){ pid = randHex(16); store.set('sw_pid', pid); }
+const sid = randHex(8);   // jedno spuštění aplikace = jedna session
+// Kód pokladu: dostane ho jen dítě, které porazí robota na úrovni Nejlepší. Stejný kód se uloží do počítadla,
+// takže rodič ho může poslat autorovi a ten ověří, že je pravý. Posledních 10 kódů zůstane v zařízení (Nastavení).
+let winCode = null;
+function newWinCode(){
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', r = new Uint8Array(5);
+  try{ crypto.getRandomValues(r); }catch(e){ for(let k=0; k<5; k++) r[k] = Math.random()*256 | 0; }
+  const code = 'ROBOT-' + Array.from(r, b=>abc[b % abc.length]).join('');
+  const all = asList(store.get('sw_wins'), []).concat(code).slice(-10); store.set('sw_wins', all);
+  showWinCode();
+  return code;
+}
+function showWinCode(){ const w = asList(store.get('sw_wins'), []); $('winRow').hidden = !w.length; $('winCodeSet').textContent = w.length ? w[w.length-1] : ''; }
+function track(t, data){
+  if(!TRACK) return;
+  try{
+    const body = JSON.stringify(Object.assign({pid, sid, t}, data || {}));
+    if(navigator.sendBeacon && navigator.sendBeacon('/api/e', body)) return;
+    fetch('/api/e', {method:'POST', body, keepalive:true}).catch(()=>{});
+  }catch(e){}
+}
+
 const $ = id=>document.getElementById(id);
 
 // ---------- jazyk / language ----------
@@ -577,8 +619,8 @@ const I18N = {
   sudRule:'How to play', sudShapes:'Colours and shapes', sudHintA:'Hint', sudPractised:'Words practised: ',
   d_sudoku:(r,m,h)=>`All ${r} puzzles solved. Mistakes: ${m} · Hints: ${h}.`,
   m_memo:'Memory game', m_memo_d:'Match each word with its picture (up to 6 pairs).',
-  o_pics:'Show picture right away', o_sound:'Sound effects', o_voice:'Say words aloud', players:'Players', vsBot:'Against the robot', botT:'Robot', bot1:'Easy', bot2:'Medium', bot3:'Clever', bot4:'Best', robot:'Robot',
-  botDesc:(a,b)=>`Remembers ${a} of every ${b} cards it sees.`, botLost:'The robot was lucky this time. Try again?', onTurn:'Turn', flipT:'Show cards for',
+  o_pics:'Show picture right away', o_sound:'Sound effects', winRow:'Robot treasure code', trackNote:'The app anonymously counts which games are played – no names or personal data.', o_voice:'Say words aloud', players:'Players', vsBot:'Against the robot', botT:'Robot', bot1:'Easy', bot2:'Medium', bot3:'Clever', bot4:'Best', robot:'Robot',
+  botDesc:(a,b)=>`Remembers ${a} of every ${b} cards it sees.`, botLost:'The robot was lucky this time. Try again?', tr_t:'You beat the best robot!', tr_d:'Secret treasure code – grown-ups, please send it to the app’s author.', onTurn:'Turn', flipT:'Show cards for',
   player:n=>`Player ${n}`, turn:nm=>`${nm}’s turn`, memoInfoM:(f,p)=>`Found ${f} of ${p}`,
   winner:nm=>`${nm} wins!`, tie:'It’s a draw!', tieMsg:ns=>`${ns.join(' and ')} found the same number of pairs.`, names:'Player names', scores:'Pairs found: ', start:'Start', sayTip:'Tap a card to hear how the word sounds.',
   reveal:'Show picture', hide:'Hide picture', listen:'Listen', yes:'✓ Knows it', no:'✗ Not yet', replay:'Play the word again',
@@ -610,8 +652,8 @@ const I18N = {
   sudRule:'Jak se hraje', sudShapes:'Barvy a tvary', sudHintA:'Nápověda', sudPractised:'Procvičená slova: ',
   d_sudoku:(r,m,h)=>`Všech ${r} sudoku vyřešeno. Chyby: ${m} · Nápovědy: ${h}.`,
   m_memo:'Pexeso', m_memo_d:'Hledání dvojic slovo + obrázek (nejvýš 6 dvojic).',
-  o_pics:'Obrázek ukázat hned', o_sound:'Zvukové efekty', o_voice:'Vyslovovat slova', players:'Hráči', vsBot:'Proti robotovi', botT:'Robot', bot1:'Lehký', bot2:'Střední', bot3:'Pokročilý', bot4:'Nejlepší', robot:'Robot',
-  botDesc:(a,b)=>`Pamatuje si ${a} z ${b} otočených karet.`, botLost:'Tentokrát měl robot štěstí. Zkusíme to znovu?', onTurn:'Na tahu', flipT:'Ukázat karty na',
+  o_pics:'Obrázek ukázat hned', o_sound:'Zvukové efekty', winRow:'Kód za poraženého robota', trackNote:'Aplikace anonymně počítá, které hry se hrají – bez jmen a osobních údajů.', o_voice:'Vyslovovat slova', players:'Hráči', vsBot:'Proti robotovi', botT:'Robot', bot1:'Lehký', bot2:'Střední', bot3:'Pokročilý', bot4:'Nejlepší', robot:'Robot',
+  botDesc:(a,b)=>`Pamatuje si ${a} z ${b} otočených karet.`, botLost:'Tentokrát měl robot štěstí. Zkusíme to znovu?', tr_t:'Porazil(a) jsi nejlepšího robota!', tr_d:'Tajný kód pokladu – rodiče, pošlete ho prosím autorovi aplikace.', onTurn:'Na tahu', flipT:'Ukázat karty na',
   player:n=>`Hráč ${n}`, turn:nm=>`Na tahu: ${nm}`, memoInfoM:(f,p)=>`Nalezeno ${f} z ${p}`,
   winner:nm=>`Vyhrává ${nm}!`, tie:'Remíza!', tieMsg:ns=>`Stejný počet dvojic: ${ns.join(' a ')}.`, names:'Jména hráčů', scores:'Nalezené dvojice: ', start:'Začít', sayTip:'Klepněte na kartu a uslyšíte, jak se slovo čte.',
   reveal:'Ukázat obrázek', hide:'Schovat obrázek', listen:'Poslechnout', yes:'✓ Umí', no:'✗ Ještě ne', replay:'Přehrát slovo znovu',
@@ -868,6 +910,7 @@ function exitPlay(){
 function pickRound(){ let l = mix(pool()); if(howMany!=='all') l = l.slice(0, howMany); return l; }
 function startGame(list){
   curMode = opt.mode;
+  track('start', gameInfo());
   if(curMode==='memo') return startMemo();
   if(curMode==='sudoku') return startSudoku();
   const l = list || pickRound();
@@ -878,6 +921,18 @@ function startGame(list){
   else { enterStage('stRead'); showRead(); }
 }
 let timer = 0;
+// co se o hře posílá do počítadla (u pexesa počet hráčů / úroveň robota, na konci výsledek proti robotovi)
+function gameInfo(end){
+  const g = {game: curMode};
+  if(curMode !== 'memo') return g;
+  const bot = end ? memo.bot : opt.bot;
+  g.players = bot ? 2 : (end ? memo.players : opt.players);
+  if(bot){
+    g.robot = opt.robot;
+    if(end){ const [me, it] = memo.score; g.result = me > it ? 'win' : me === it ? 'tie' : 'lose'; }
+  }
+  return g;
+}
 function later(fn, ms){ clearTimeout(timer); timer = setTimeout(fn, ms); }
 
 // ---------- společné pro čtení i hledání ----------
@@ -907,6 +962,8 @@ function finishRound(){
 }
 function showDone(tier, perfect, msg, missedWords, title, note){
   const earned = tier==='great' ? 3 : (tier==='soso' ? 2 : 1);
+  track('end', Object.assign(gameInfo(true), {stars: earned}, winCode ? {code: winCode} : {}));
+  $('treasure').hidden = !winCode; $('trCode').textContent = winCode || ''; winCode = null;
   stars += earned; save(); updateStars(true);
   enterStage('stDone');
   const d = $('stDone');
@@ -1104,6 +1161,7 @@ function finishMemo(){
     const list = T('scores') + memo.score.map((sc,k)=>`${pName(k)}: ${sc}`).join(' · ');
     if(memo.bot){   // proti robotovi: výhra 3 hvězdičky, remíza 2, prohra 1
       const tier = win.length > 1 ? 'soso' : win[0]===1 ? 'great' : 'low';
+      if(tier==='great' && opt.robot===4) winCode = newWinCode();     // poraženého nejlepšího robota → tajný kód pokladu
       return showDone(tier, false, tier==='low' ? T('botLost') : msg, [], title, list);
     }
     return showDone('great', false, msg, [], title, list);
@@ -1288,6 +1346,8 @@ applyLang();
 updateStars(false);
 renderSetup(); renderGrid();
 window.swReady = true;
+showWinCode();
+track('open');
 // jen pro automatické testy (adresa s ?test): přístup ke stavu hry
 if(/[?&]test\b/.test(location.search)) window.swTest = ()=>({GROUPS, words, I18N, session, i, memo, opt, sud, SP, sudMake, sudCount});
 }
