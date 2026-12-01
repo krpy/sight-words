@@ -32,6 +32,11 @@ Vzhled je ve stylu iPhonu (iOS), ve světlém i tmavém režimu. Dole je tlačí
      z otočených karet (svých i dítěte): Lehký 1 z 5, Střední 1 ze 4, Pokročilý 1 ze 3, Nejlepší 2 ze 3.
      Zná-li obě karty dvojice, otočí je; jinak otočí kartu, kterou nezná, a pokud k ní zná pár,
      otočí ho. Hvězdičky: výhra 3, remíza 2, prohra 1. Jméno se zadává jen pro dítě.
+     **Šílený robot (pro rodiče):** pod posuvníkem robota je nenápadný odkaz „🔒 Pro rodiče“. Po správné
+     odpovědi na příklad z násobilky (např. 8 × 3) se odemkne 5. úroveň **Šílený**, který si pamatuje každou
+     otočenou kartu, takže porazit se dá jen se štěstím. Odemčení se uloží (`sw_opt.insane`) a stejným
+     odkazem („Skrýt šíleného robota“) jde zase schovat. Výhra nad Šíleným dává kód pokladu stejně jako
+     nad Nejlepším.
 - **Vyslovování slov:** nastavení „Vyslovovat slova“ (výchozí zapnuté). Když se vypne, aplikace
   slova nečte nahlas nikde a „Najdi slovo“ se hraje podle obrázku. Hodí se, když už dítě slova umí.
 - **Slovní sudoku** (4. hra): každé slovo jednou v každém řádku, sloupci a čtverci. Slova se berou
@@ -89,7 +94,7 @@ staré verze.
 | `sw_sel` | vybrané sady |
 | `sw_n` | počet slov na kolo |
 | `sw_miss` | slova k opakování |
-| `sw_opt` | nastavení: zvolená hra, obrázek hned, zvukové efekty, vyslovování slov, počet a jména hráčů, doba otočení karet v pexesu, hra proti robotovi a jeho úroveň (`bot`, `robot`), velikost sudoku, barvy a tvary v sudoku |
+| `sw_opt` | nastavení: zvolená hra, obrázek hned, zvukové efekty, vyslovování slov, počet a jména hráčů, doba otočení karet v pexesu, hra proti robotovi a jeho úroveň (`bot`, `robot`, odemčený šílený robot `insane`), velikost sudoku, barvy a tvary v sudoku |
 | `sw_stars` | počet nasbíraných hvězdiček |
 | `sw_lang` | jazyk rozhraní (`en` / `cs`) |
 | `sw_pid` | anonymní náhodné id zařízení (posílá se do počítadla, v aplikaci se neukazuje) |

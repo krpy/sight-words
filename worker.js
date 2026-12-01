@@ -6,7 +6,7 @@
 //
 // Ukládá se jen: anonymní id zařízení, id spuštění aplikace, druh události, hra, hvězdičky, počet hráčů,
 // úroveň robota a výsledek proti robotovi. Žádná jména, slova ani IP adresy.
-// Výjimka pro vítěze nad robotem Nejlepší: kód pokladu (dítě ho vidí v aplikaci) a hrubý typ zařízení
+// Výjimka pro vítěze nad robotem Nejlepší nebo Šílený: kód pokladu (dítě ho vidí v aplikaci) a hrubý typ zařízení
 // (iPhone / iPad / Android / počítač), aby šlo vítěze ověřit, když se rodič ozve.
 
 const GAMES = ['read', 'find', 'memo', 'sudoku'];
@@ -34,9 +34,9 @@ export function clean(o) {
   const stars = o.t === 'end' ? ([1, 2, 3].includes(o.stars) ? o.stars : undefined) : null;
   if (stars === undefined) return null;
   const players = game === 'memo' && [1, 2, 3, 4].includes(o.players) ? o.players : null;
-  const robot = game === 'memo' && [1, 2, 3, 4].includes(o.robot) ? o.robot : null;
+  const robot = game === 'memo' && [1, 2, 3, 4, 5].includes(o.robot) ? o.robot : null;   // 5 = šílený robot (odemyká rodič)
   const result = robot && o.t === 'end' && ['win', 'tie', 'lose'].includes(o.result) ? o.result : null;
-  const code = robot === 4 && result === 'win' && typeof o.code === 'string' && /^ROBOT-[A-HJ-NP-Z2-9]{5}$/.test(o.code) ? o.code : null;
+  const code = robot >= 4 && result === 'win' && typeof o.code === 'string' && /^ROBOT-[A-HJ-NP-Z2-9]{5}$/.test(o.code) ? o.code : null;
   return { pid: o.pid, sid: o.sid, t: o.t, game, stars, players, robot, result, code };
 }
 
@@ -63,7 +63,7 @@ export function summarize(rows, from) {
     const e = ends.filter(r => r.game === g);
     return { game: g, starts: starts.filter(r => r.game === g).length, rounds: e.length, avgStars: avg(sum(e), e.length) };
   });
-  const robot = [1, 2, 3, 4].map(level => {
+  const robot = [1, 2, 3, 4, 5].map(level => {
     const e = ends.filter(r => r.robot === level);
     return { level, games: e.length, wins: e.filter(r => r.result === 'win').length, ties: e.filter(r => r.result === 'tie').length };
   });
@@ -71,7 +71,7 @@ export function summarize(rows, from) {
   for (const r of rows) {
     const p = byPid.get(r.pid) || { pid: r.pid, rounds: 0, stars: 0, days: new Set(), sessions: new Set(), bestWins: 0 };
     p.days.add(r.day); p.sessions.add(r.sid);
-    if (r.t === 'end') { p.rounds++; p.stars += r.stars; if (r.robot === 4 && r.result === 'win') p.bestWins++; }
+    if (r.t === 'end') { p.rounds++; p.stars += r.stars; if (r.robot >= 4 && r.result === 'win') p.bestWins++; }
     byPid.set(r.pid, p);
   }
   const players = [...byPid.values()]
@@ -90,7 +90,7 @@ export function summarize(rows, from) {
     games, robot,
     perDay: days.map(d => ({ day: d, rounds: ends.filter(r => r.day === d).length, devices: new Set(rows.filter(r => r.day === d).map(r => r.pid)).size })),
     top: players.slice(0, 10),
-    bestBeaters: ends.filter(r => r.robot === 4 && r.result === 'win').map(r => ({ device: playerCode(r.pid), day: r.day })),
+    bestBeaters: ends.filter(r => r.robot >= 4 && r.result === 'win').map(r => ({ device: playerCode(r.pid), day: r.day, level: r.robot })),
   };
 }
 
@@ -143,8 +143,8 @@ async function handleStats(req, env) {
   const { results: dayRows } = await d.prepare('SELECT DISTINCT day FROM ev ORDER BY day').all();
   const weeks = [...new Set(dayRows.map(r => weekStart(r.day)))];
   // vítězové nad robotem Nejlepší za celou dobu (rodič se může ozvat i později)
-  const { results: wins } = await d.prepare('SELECT ts, day, pid, code, dev FROM ev WHERE code IS NOT NULL ORDER BY ts DESC LIMIT 500').all();
-  const winners = wins.map(w => ({ code: w.code, day: w.day, time: TIME.format(new Date(w.ts)), dev: w.dev, device: playerCode(w.pid) }));
+  const { results: wins } = await d.prepare('SELECT ts, day, pid, code, dev, robot FROM ev WHERE code IS NOT NULL ORDER BY ts DESC LIMIT 500').all();
+  const winners = wins.map(w => ({ code: w.code, day: w.day, time: TIME.format(new Date(w.ts)), dev: w.dev, device: playerCode(w.pid), level: w.robot }));
   return json({ ...summarize(results, from), weeks, winners, today: dayOf(Date.now()) });
 }
 

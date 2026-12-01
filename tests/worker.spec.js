@@ -39,6 +39,8 @@ test('počitadlo: kontrola událostí propustí jen povolená pole', async () =>
   expect(W.clean({ ...win, code: 'ROBOT-7K3QX' }).code).toBe('ROBOT-7K3QX');
   expect(W.clean({ ...win, code: 'ROBOT-0O1I0' }).code).toBeNull();
   expect(W.clean({ ...win, robot: 3, code: 'ROBOT-7K3QX' }).code).toBeNull();
+  expect(W.clean({ ...win, robot: 5, code: 'ROBOT-7K3QX' })).toMatchObject({ robot: 5, code: 'ROBOT-7K3QX' });   // šílený robot
+  expect(W.clean({ ...win, robot: 6 }).robot).toBeNull();
   expect(W.clean({ ...win, result: 'lose', code: 'ROBOT-7K3QX' }).code).toBeNull();
   expect(W.deviceType('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148')).toBe('iPhone');
   expect(W.deviceType('Mozilla/5.0 (Linux; Android 14; Pixel 7) Chrome/130 Mobile Safari/537.36')).toBe('Android telefon');
@@ -77,9 +79,9 @@ test('počitadlo: události se uloží a přehled spočítá hráče týdne, pr�
   expect(d.top[1]).toMatchObject({ code: W.playerCode(B), rounds: 1 });
   expect(d.games.find(g => g.game === 'read')).toMatchObject({ starts: 2, rounds: 1, avgStars: 3 });
   expect(d.robot.find(r => r.level === 4)).toMatchObject({ games: 1, wins: 1 });
-  expect(d.bestBeaters).toEqual([{ device: W.playerCode(A), day: d.today }]);
+  expect(d.bestBeaters).toEqual([{ device: W.playerCode(A), day: d.today, level: 4 }]);
   expect(d.winners).toHaveLength(1);
-  expect(d.winners[0]).toMatchObject({ code: 'ROBOT-7K3QX', day: d.today, device: W.playerCode(A) });
+  expect(d.winners[0]).toMatchObject({ code: 'ROBOT-7K3QX', day: d.today, device: W.playerCode(A), level: 4 });
   expect(d.winners[0].time).toMatch(/^\d{1,2}:\d{2}$/);
   expect(d.weeks).toEqual([W.weekStart(d.today)]);
   // starší týden je prázdný
