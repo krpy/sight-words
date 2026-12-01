@@ -37,6 +37,19 @@ Vzhled je ve stylu iPhonu (iOS), ve světlém i tmavém režimu. Dole je tlačí
      otočenou kartu, takže porazit se dá jen se štěstím. Odemčení se uloží (`sw_opt.insane`) a stejným
      odkazem („Skrýt šíleného robota“) jde zase schovat. Výhra nad Šíleným dává kód pokladu stejně jako
      nad Nejlepším.
+- **Překvapení (nic se nepočítá ani nehodnotí):**
+  - **Zlatá dvojice v pexesu:** zhruba v každé dvacáté hře je jedna dvojice zlatá. Pozná se až po
+    otočení (rub je obyčejný). Kdo ji najde, uvidí zlaté konfety a „Zlatá karta!“.
+  - **Včelka na konci kola:** po klepnutí pokaždé udělá něco jiného (otočka, poskok, bzučení, salto)
+    nebo řekne a v bublině ukáže slovo z právě dohraného kola.
+  - **Schovaný robot se slovem dne:** asi při každém druhém otevření aplikace vykoukne zpoza nadpisu
+    „Hra“ nebo „Nastavení“. Po klepnutí ukáže slovo dne (celý den stejné, vybrané z vybraných sad),
+    jeho obrázek a vtipnou anglickou větu a přečte je. Vtipy jsou v `WOTD_JOKES`; slovo bez vtipu použije
+    svou ukázkovou větu.
+  - **Sezóny:** Vánoce (1. 12.–6. 1.) sníh místo konfet a čepice včelce i robotovi; Halloween
+    (25. 10.–2. 11.) netopýři a dýně, čarodějnický klobouk; jaro (20. 3.–31. 5.) motýli a kytičky,
+    věneček; léto (15. 6.–31. 8.) sluneční brýle. Funkce `season()`.
+  - V testech (`?test`) se překvapení zapínají jen parametry `?gold`, `?robot` a `?season=xmas|spring|halloween|summer|none`.
 - **Vyslovování slov:** nastavení „Vyslovovat slova“ (výchozí zapnuté). Když se vypne, aplikace
   slova nečte nahlas nikde a „Najdi slovo“ se hraje podle obrázku. Hodí se, když už dítě slova umí.
 - **Slovní sudoku** (4. hra): každé slovo jednou v každém řádku, sloupci a čtverci. Slova se berou
@@ -120,6 +133,8 @@ To bude nejčastější úprava (každý týden přibývá nová sada).
    existujícího slova: světlé pozadí se zaoblenými rohy a tmavé obrysy `#2B2B2B`. V SVG používejte
    jednoduché uvozovky, protože celé SVG je uvnitř JSON řetězce v dvojitých uvozovkách. Duplicitní
    `id` uvnitř SVG nevadí, aplikace je při vykreslení přejmenuje (`fixSvg`).
+
+   Nepovinně můžete přidat vtipnou větu pro robota se slovem dne do `WOTD_JOKES`.
 
 2. **Zařadit slovo do sady v `GROUPS`.** Buď do existující sady, nebo do nové:
 
