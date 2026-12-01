@@ -139,6 +139,13 @@ Slovo uvedené v `GROUPS`, které v `words` chybí, se tiše přeskočí.
   `CACHE = 'sight-words-v1'`. Staré cache se tím smažou. `index.html` se díky strategii
   „nejdřív síť“ aktualizuje i bez toho.
 
+## Návštěvnost
+
+Na konci `index.html` je skript **Cloudflare Web Analytics**. Počítá zobrazení stránky a návštěvy,
+nepoužívá cookies a nesleduje jednotlivé lidi. Výsledky jsou v Cloudflare dashboardu v části
+*Web Analytics* u webu `sight-words.krpata66.workers.dev`. Token ve skriptu není tajný. Automatické
+testy požadavky na Cloudflare Web Analytics blokují, aby se nezapočítávaly.
+
 ## Testy
 
 Po každém pushi se na GitHubu spustí automatické testy (záložka *Actions*, u commitu a v pull

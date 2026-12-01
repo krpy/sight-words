@@ -4,6 +4,8 @@ const { test, expect } = require('@playwright/test');
 test.beforeEach(async ({ page }) => {
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
+  // testy nesmí započítávat návštěvy do Cloudflare Web Analytics
+  await page.route('**/*cloudflareinsights.com/**', route => route.abort());
 });
 test.afterEach(async ({ page }) => {
   expect(page.errors, 'chyby JavaScriptu na stránce').toEqual([]);
