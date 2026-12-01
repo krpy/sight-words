@@ -167,7 +167,7 @@ a výsledek proti robotovi. Ke každé události patří anonymní id zařízen�
 ### Nastavení v Cloudflare (jednorázově)
 
 1. **Databáze:** Cloudflare → *Storage & Databases* → *D1* → *Create database*, název
-   `sight-words-stats`. Její *Database ID* patří do `wrangler.jsonc` místo `DOPLNIT-ID-DATABAZE`.
+   `sight-words-stats`. Její *Database ID* je ve `wrangler.jsonc`.
 2. **Heslo k přehledu:** *Workers & Pages* → `sight-words` → *Settings* → *Variables and Secrets* →
    *Add*, typ **Secret**, název `STATS_KEY`, hodnota = heslo. Bez něj přehled ukáže, že heslo chybí.
 

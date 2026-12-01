@@ -9,7 +9,7 @@
   "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   // databáze D1 pro počítadlo (vytvořená v Cloudflare: Storage & Databases → D1)
   "d1_databases": [
-    { "binding": "DB", "database_name": "sight-words-stats", "database_id": "DOPLNIT-ID-DATABAZE" }
+    { "binding": "DB", "database_name": "sight-words-stats", "database_id": "5a1272dd-e828-4b9f-9ed3-f744a1644d20" }
   ],
   // nutné pro zkušební verze (příkaz wrangler preview), může zůstat prázdné
   "previews": {}
