@@ -26,7 +26,7 @@ const send = (e, ev) => H.fetch(new Request('https://x/api/e', { method: 'POST',
 const stats = (e, key, q = '') => H.fetch(new Request('https://x/api/stats' + q, { headers: key ? { authorization: 'Bearer ' + key } : {} }), e);
 
 test('počitadlo: kontrola událostí propustí jen povolená pole', async () => {
-  expect(W.clean({ pid: A, sid: S1, t: 'open' })).toEqual({ pid: A, sid: S1, t: 'open', game: null, stars: null, players: null, robot: null, result: null });
+  expect(W.clean({ pid: A, sid: S1, t: 'open' })).toEqual({ pid: A, sid: S1, t: 'open', game: null, stars: null, players: null, robot: null, result: null, code: null });
   // jméno ani jiná pole se neuloží
   expect(W.clean({ pid: A, sid: S1, t: 'end', game: 'read', stars: 3, name: 'Anna' })).not.toHaveProperty('name');
   expect(W.clean({ pid: 'xyz', sid: S1, t: 'open' })).toBeNull();
@@ -34,6 +34,15 @@ test('počitadlo: kontrola událostí propustí jen povolená pole', async () =>
   expect(W.clean({ pid: A, sid: S1, t: 'start', game: 'poker' })).toBeNull();
   expect(W.clean({ pid: A, sid: S1, t: 'end', game: 'memo', stars: 3, robot: 4, result: 'win', players: 2 }).result).toBe('win');
   expect(W.clean({ pid: A, sid: S1, t: 'end', game: 'read', stars: 3, robot: 4, result: 'win' }).robot).toBeNull();
+  // kód pokladu jen u výhry nad robotem Nejlepší a jen ve správném tvaru
+  const win = { pid: A, sid: S1, t: 'end', game: 'memo', stars: 3, robot: 4, result: 'win', players: 2 };
+  expect(W.clean({ ...win, code: 'ROBOT-7K3QX' }).code).toBe('ROBOT-7K3QX');
+  expect(W.clean({ ...win, code: 'ROBOT-0O1I0' }).code).toBeNull();
+  expect(W.clean({ ...win, robot: 3, code: 'ROBOT-7K3QX' }).code).toBeNull();
+  expect(W.clean({ ...win, result: 'lose', code: 'ROBOT-7K3QX' }).code).toBeNull();
+  expect(W.deviceType('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148')).toBe('iPhone');
+  expect(W.deviceType('Mozilla/5.0 (Linux; Android 14; Pixel 7) Chrome/130 Mobile Safari/537.36')).toBe('Android telefon');
+  expect(W.deviceType('Mozilla/5.0 (Windows NT 10.0; Win64; x64)')).toBe('počítač');
 });
 
 test('počitadlo: události se uloží a přehled spočítá hráče týdne, průměry a robota', async () => {
@@ -41,7 +50,7 @@ test('počitadlo: události se uloží a přehled spočítá hráče týdne, pr�
   const evs = [
     { pid: A, sid: S1, t: 'open' },
     { pid: A, sid: S1, t: 'start', game: 'read' }, { pid: A, sid: S1, t: 'end', game: 'read', stars: 3 },
-    { pid: A, sid: S1, t: 'start', game: 'memo', players: 2, robot: 4 }, { pid: A, sid: S1, t: 'end', game: 'memo', stars: 3, players: 2, robot: 4, result: 'win' },
+    { pid: A, sid: S1, t: 'start', game: 'memo', players: 2, robot: 4 }, { pid: A, sid: S1, t: 'end', game: 'memo', stars: 3, players: 2, robot: 4, result: 'win', code: 'ROBOT-7K3QX' },
     { pid: A, sid: S2, t: 'start', game: 'sudoku' }, { pid: A, sid: S2, t: 'end', game: 'sudoku', stars: 2 },
     { pid: B, sid: S3, t: 'open' },
     { pid: B, sid: S3, t: 'start', game: 'find' }, { pid: B, sid: S3, t: 'end', game: 'find', stars: 1 },
@@ -68,7 +77,10 @@ test('počitadlo: události se uloží a přehled spočítá hráče týdne, pr�
   expect(d.top[1]).toMatchObject({ code: W.playerCode(B), rounds: 1 });
   expect(d.games.find(g => g.game === 'read')).toMatchObject({ starts: 2, rounds: 1, avgStars: 3 });
   expect(d.robot.find(r => r.level === 4)).toMatchObject({ games: 1, wins: 1 });
-  expect(d.bestBeaters).toEqual([{ code: W.playerCode(A), day: d.today }]);
+  expect(d.bestBeaters).toEqual([{ device: W.playerCode(A), day: d.today }]);
+  expect(d.winners).toHaveLength(1);
+  expect(d.winners[0]).toMatchObject({ code: 'ROBOT-7K3QX', day: d.today, device: W.playerCode(A) });
+  expect(d.winners[0].time).toMatch(/^\d{1,2}:\d{2}$/);
   expect(d.weeks).toEqual([W.weekStart(d.today)]);
   // starší týden je prázdný
   const old = await (await stats(e, 'tajne-heslo', '?week=2020-01-08')).json();

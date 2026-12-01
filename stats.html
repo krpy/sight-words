@@ -35,9 +35,6 @@ button,input{font:inherit; color:inherit}
 .tiles{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:14px}
 .tile .v{font-size:30px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums}
 .tile .l{font-size:13px; color:var(--muted)}
-.hero{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
-.hero .code{font-size:28px; font-weight:800; letter-spacing:.5px}
-.hero .medal{width:52px; height:52px; border-radius:50%; background:var(--accent); display:grid; place-items:center; font-size:28px; flex:none}
 .muted{color:var(--muted)}
 table{width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums}
 th,td{text-align:left; padding:8px 6px; border-bottom:1px solid var(--line)}
@@ -87,10 +84,13 @@ tr:last-child td{border-bottom:0}
     </div>
     <div class="tiles" id="tiles"></div>
 
-    <h2>Hráč týdne</h2>
-    <div class="card" id="hero"></div>
-    <div class="card scroll" style="margin-top:10px"><table id="top"></table></div>
-    <p class="note">Pořadí podle počtu dohraných kol, při shodě podle hvězdiček. Kód hráče je vidět v aplikaci dole v Nastavení. Jeden kód = jedno zařízení (sourozenci na jednom telefonu mají stejný kód).</p>
+    <h2>🏆 Vítězové nad robotem Nejlepší</h2>
+    <div class="card scroll"><table id="winners"></table></div>
+    <p class="note">Za celou dobu, nejnovější nahoře. Dítě po výhře uvidí v aplikaci kód pokladu (a najde ho i v Nastavení). Když vám rodič kód pošle, najdete ho tady. Typ zařízení si můžete ověřit dotazem („Hrálo dítě na iPhonu?“).</p>
+
+    <h2>Nejaktivnější zařízení týdne</h2>
+    <div class="card scroll"><table id="top"></table></div>
+    <p class="note">Pořadí podle počtu dohraných kol. Označení (např. LIŠKA-472) je anonymní a v aplikaci ho nikdo nevidí. Jedno označení = jedno zařízení.</p>
 
     <h2>Hry</h2>
     <div class="card"><div class="hbars" id="games"></div></div>
@@ -102,7 +102,6 @@ tr:last-child td{border-bottom:0}
 
     <h2>Pexeso proti robotovi</h2>
     <div class="card scroll"><table id="robot"></table></div>
-    <div class="card" style="margin-top:10px" id="beaters"></div>
 
     <p class="note" style="margin-top:28px">Session = jedno otevření aplikace. Průměr hvězdiček na session počítá jen session s aspoň jedním dohraným kolem. Dny a týdny podle českého času.
       <button class="btn" id="logout" type="button" style="margin-left:6px; min-height:32px">Odhlásit</button></p>
@@ -148,11 +147,7 @@ function render(){
     [d.stars, 'hvězdiček celkem'], [num(d.avgStarsPerRound), 'Ø hvězdiček na kolo'], [num(d.avgStarsPerSession), 'Ø hvězdiček na session'],
   ].map(([v,l])=>`<div class="card tile"><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`).join('');
 
-  const best = d.top[0];
-  $('hero').innerHTML = best && best.rounds
-    ? `<div class="hero"><span class="medal" aria-hidden="true">🏅</span><div><div class="code">${esc(best.code)}</div><div class="muted">${best.rounds} kol · ${best.stars} hvězdiček · hrál(a) ${best.days} ${best.days===1?'den':best.days<5?'dny':'dní'}</div></div></div>`
-    : `<p class="muted" style="margin:0">Tento týden zatím nikdo nedohrál žádné kolo.</p>`;
-  $('top').innerHTML = `<thead><tr><th>#</th><th>Kód hráče</th><th class="n">Kola</th><th class="n">Hvězdičky</th><th class="n">Dny</th><th class="n">Session</th><th class="n">Robot Nejlepší</th></tr></thead><tbody>` +
+  $('top').innerHTML = `<thead><tr><th>#</th><th>Zařízení</th><th class="n">Kola</th><th class="n">Hvězdičky</th><th class="n">Dny</th><th class="n">Session</th><th class="n">Robot Nejlepší</th></tr></thead><tbody>` +
     (d.top.length ? d.top.map((p,k)=>`<tr><td>${k+1}</td><td><b>${esc(p.code)}</b></td><td class="n">${p.rounds}</td><td class="n">${p.stars}</td><td class="n">${p.days}</td><td class="n">${p.sessions}</td><td class="n">${p.bestWins ? `<span class="gold">🏆 ${p.bestWins}×</span>` : '–'}</td></tr>`).join('')
       : `<tr><td colspan="7" class="muted">Žádná data.</td></tr>`) + `</tbody>`;
 
@@ -167,9 +162,9 @@ function render(){
 
   $('robot').innerHTML = `<thead><tr><th>Úroveň</th><th class="n">Her</th><th class="n">Dítě vyhrálo</th><th class="n">Remíza</th><th class="n">Robot vyhrál</th></tr></thead><tbody>` +
     d.robot.map(r=>`<tr><td>${LEVEL[r.level]}</td><td class="n">${r.games}</td><td class="n">${r.wins}</td><td class="n">${r.ties}</td><td class="n">${r.games - r.wins - r.ties}</td></tr>`).join('') + `</tbody>`;
-  $('beaters').innerHTML = `<b>🏆 Porazili robota na úrovni Nejlepší</b>` + (d.bestBeaters.length
-    ? `<ul style="margin:8px 0 0; padding-left:20px">${d.bestBeaters.map(b=>`<li><b>${esc(b.code)}</b> <span class="muted">· ${dm(b.day)}</span></li>`).join('')}</ul>`
-    : `<p class="muted" style="margin:6px 0 0">Tento týden zatím nikdo.</p>`);
+  $('winners').innerHTML = `<thead><tr><th>Kód pokladu</th><th>Kdy</th><th>Zařízení</th><th>Označení</th></tr></thead><tbody>` +
+    (d.winners.length ? d.winners.map(w=>`<tr><td><b class="gold">${esc(w.code)}</b></td><td>${dm(w.day)} ${w.day.slice(0,4)} ${esc(w.time)}</td><td>${esc(w.dev || '–')}</td><td>${esc(w.device)}</td></tr>`).join('')
+      : `<tr><td colspan="4" class="muted">Zatím nikdo robota na úrovni Nejlepší neporazil.</td></tr>`) + `</tbody>`;
 }
 
 const shift = n=>{ const t = new Date(week + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0,10); };

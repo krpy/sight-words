@@ -5,10 +5,12 @@
 //   GET  /api/stats  souhrn za týden pro stránku stats.html; jen s heslem STATS_KEY (tajná proměnná v Cloudflare)
 //
 // Ukládá se jen: anonymní id zařízení, id spuštění aplikace, druh události, hra, hvězdičky, počet hráčů,
-// úroveň robota a výsledek proti robotovi. Žádná jména, slova, IP adresy ani údaje o prohlížeči.
+// úroveň robota a výsledek proti robotovi. Žádná jména, slova ani IP adresy.
+// Výjimka pro vítěze nad robotem Nejlepší: kód pokladu (dítě ho vidí v aplikaci) a hrubý typ zařízení
+// (iPhone / iPad / Android / počítač), aby šlo vítěze ověřit, když se rodič ozve.
 
 const GAMES = ['read', 'find', 'memo', 'sudoku'];
-// kód hráče = zvíře + číslo, odvozený z anonymního id (stejná funkce je v index.html)
+// označení zařízení v přehledu = zvíře + číslo z anonymního id (v aplikaci se neukazuje)
 export const CODE_WORDS = ['LIŠKA', 'SOVA', 'ŽABKA', 'KOČKA', 'PEJSEK', 'JEŽEK', 'VEVERKA', 'ZAJÍC', 'MEDVĚD', 'RYBKA',
   'VČELKA', 'KACHNA', 'OVEČKA', 'KOZA', 'MYŠKA', 'SRNKA', 'DELFÍN', 'TYGR', 'LEV', 'ŽIRAFA'];
 export function playerCode(pid) {
@@ -34,10 +36,22 @@ export function clean(o) {
   const players = game === 'memo' && [1, 2, 3, 4].includes(o.players) ? o.players : null;
   const robot = game === 'memo' && [1, 2, 3, 4].includes(o.robot) ? o.robot : null;
   const result = robot && o.t === 'end' && ['win', 'tie', 'lose'].includes(o.result) ? o.result : null;
-  return { pid: o.pid, sid: o.sid, t: o.t, game, stars, players, robot, result };
+  const code = robot === 4 && result === 'win' && typeof o.code === 'string' && /^ROBOT-[A-HJ-NP-Z2-9]{5}$/.test(o.code) ? o.code : null;
+  return { pid: o.pid, sid: o.sid, t: o.t, game, stars, players, robot, result, code };
 }
 
 // souhrn událostí jednoho týdne (rows = záznamy z tabulky ev)
+// hrubý typ zařízení podle prohlížeče (ukládá se jen u vítězů nad robotem Nejlepší)
+export function deviceType(ua) {
+  ua = ua || '';
+  if (/iPad/.test(ua) || (/Macintosh/.test(ua) && /Mobile/.test(ua))) return 'iPad';
+  if (/iPhone|iPod/.test(ua)) return 'iPhone';
+  if (/Android/.test(ua)) return /Mobile/.test(ua) ? 'Android telefon' : 'Android tablet';
+  if (/Windows|Macintosh|Linux|CrOS/.test(ua)) return 'počítač';
+  return 'jiné';
+}
+const TIME = new Intl.DateTimeFormat('cs-CZ', { timeZone: TZ, hour: '2-digit', minute: '2-digit' });
+
 export function summarize(rows, from) {
   const days = Array.from({ length: 7 }, (_, k) => addDays(from, k));
   const ends = rows.filter(r => r.t === 'end'), starts = rows.filter(r => r.t === 'start');
@@ -76,7 +90,7 @@ export function summarize(rows, from) {
     games, robot,
     perDay: days.map(d => ({ day: d, rounds: ends.filter(r => r.day === d).length, devices: new Set(rows.filter(r => r.day === d).map(r => r.pid)).size })),
     top: players.slice(0, 10),
-    bestBeaters: ends.filter(r => r.robot === 4 && r.result === 'win').map(r => ({ code: playerCode(r.pid), day: r.day })),
+    bestBeaters: ends.filter(r => r.robot === 4 && r.result === 'win').map(r => ({ device: playerCode(r.pid), day: r.day })),
   };
 }
 
@@ -84,7 +98,7 @@ let ready = false;
 async function db(env) {
   if (!ready) {
     await env.DB.batch([
-      env.DB.prepare('CREATE TABLE IF NOT EXISTS ev (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, day TEXT NOT NULL, pid TEXT NOT NULL, sid TEXT NOT NULL, t TEXT NOT NULL, game TEXT, stars INTEGER, players INTEGER, robot INTEGER, result TEXT)'),
+      env.DB.prepare('CREATE TABLE IF NOT EXISTS ev (id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, day TEXT NOT NULL, pid TEXT NOT NULL, sid TEXT NOT NULL, t TEXT NOT NULL, game TEXT, stars INTEGER, players INTEGER, robot INTEGER, result TEXT, code TEXT, dev TEXT)'),
       env.DB.prepare('CREATE INDEX IF NOT EXISTS ev_day_pid ON ev (day, pid)'),
     ]);
     ready = true;
@@ -103,8 +117,9 @@ async function handleEvent(req, env) {
   const now = Date.now(), day = dayOf(now), d = await db(env);
   const { n } = await d.prepare('SELECT COUNT(*) AS n FROM ev WHERE day = ? AND pid = ?').bind(day, e.pid).first();
   if (n >= MAX_PER_DAY) return new Response(null, { status: 204 });
-  await d.prepare('INSERT INTO ev (ts, day, pid, sid, t, game, stars, players, robot, result) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(now, day, e.pid, e.sid, e.t, e.game, e.stars, e.players, e.robot, e.result).run();
+  const dev = e.code ? deviceType(req.headers.get('user-agent')) : null;
+  await d.prepare('INSERT INTO ev (ts, day, pid, sid, t, game, stars, players, robot, result, code, dev) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(now, day, e.pid, e.sid, e.t, e.game, e.stars, e.players, e.robot, e.result, e.code, dev).run();
   return new Response(null, { status: 204 });
 }
 
@@ -127,7 +142,10 @@ async function handleStats(req, env) {
   const { results } = await d.prepare('SELECT day, pid, sid, t, game, stars, players, robot, result FROM ev WHERE day >= ? AND day <= ?').bind(from, addDays(from, 6)).all();
   const { results: dayRows } = await d.prepare('SELECT DISTINCT day FROM ev ORDER BY day').all();
   const weeks = [...new Set(dayRows.map(r => weekStart(r.day)))];
-  return json({ ...summarize(results, from), weeks, today: dayOf(Date.now()) });
+  // vítězové nad robotem Nejlepší za celou dobu (rodič se může ozvat i později)
+  const { results: wins } = await d.prepare('SELECT ts, day, pid, code, dev FROM ev WHERE code IS NOT NULL ORDER BY ts DESC LIMIT 500').all();
+  const winners = wins.map(w => ({ code: w.code, day: w.day, time: TIME.format(new Date(w.ts)), dev: w.dev, device: playerCode(w.pid) }));
+  return json({ ...summarize(results, from), weeks, winners, today: dayOf(Date.now()) });
 }
 
 export default {

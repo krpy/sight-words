@@ -92,7 +92,8 @@ staré verze.
 | `sw_opt` | nastavení: zvolená hra, obrázek hned, zvukové efekty, vyslovování slov, počet a jména hráčů, doba otočení karet v pexesu, hra proti robotovi a jeho úroveň (`bot`, `robot`), velikost sudoku, barvy a tvary v sudoku |
 | `sw_stars` | počet nasbíraných hvězdiček |
 | `sw_lang` | jazyk rozhraní (`en` / `cs`) |
-| `sw_pid` | anonymní náhodné id zařízení; z něj se počítá kód hráče (např. `LIŠKA-472`) |
+| `sw_pid` | anonymní náhodné id zařízení (posílá se do počítadla, v aplikaci se neukazuje) |
+| `sw_wins` | kódy pokladu za poraženého robota na úrovni Nejlepší (posledních 10) |
 
 ## Jak přidat nová slova
 
@@ -142,7 +143,7 @@ Slovo uvedené v `GROUPS`, které v `words` chybí, se tiše přeskočí.
   `CACHE = 'sight-words-v1'`. Staré cache se tím smažou. `index.html` se díky strategii
   „nejdřív síť“ aktualizuje i bez toho.
 
-## Počítadlo hraní a hráč týdne
+## Počítadlo hraní a poklad za robota
 
 Aplikace posílá do vlastního anonymního počítadla tři druhy událostí: otevření aplikace, začátek hry
 a konec kola. U hry posílá, o kterou jde, na konci počet hvězdiček a u pexesa počet hráčů, úroveň robota
@@ -150,13 +151,16 @@ a výsledek proti robotovi. Ke každé události patří anonymní id zařízen�
 **Neposílají se jména hráčů, slova, IP adresy ani nic dalšího.** Počítá se jen na ostré adrese
 `sight-words.krpata66.workers.dev`; zkušební verze a testy nic neposílají (testy jen s `?track`).
 
-- **Kód hráče** (např. `LIŠKA-472`) je vidět v aplikaci dole v Nastavení. Je odvozený z anonymního id,
-  takže patří zařízení, ne dítěti (sourozenci na jednom telefonu mají stejný kód). Po smazání dat
-  prohlížeče vznikne nový.
-- **Přehled** je na adrese `/stats` (soubor `stats.html`): počet zařízení, otevření, dohraných kol,
-  průměr hvězdiček na kolo a na session, hry, kola po dnech, hráč týdne (nejvíc dohraných kol, při shodě
-  hvězdičky), žebříček top 10 a kdo porazil robota na úrovni Nejlepší. Týdny jsou od pondělí do neděle
-  podle českého času.
+- **V aplikaci uživatel žádné výsledky počítadla nevidí** (žádný kód hráče, žebříček ani skóre).
+  Jediná výjimka je **poklad**: kdo porazí robota v pexesu na úrovni Nejlepší, uvidí na konci
+  „tajný kód pokladu“ (např. `ROBOT-7K3QX`) s prosbou, aby ho rodiče poslali autorovi. Posledních 10 kódů
+  zůstane v zařízení v Nastavení (`sw_wins`). Stejný kód se uloží do počítadla spolu s datem, časem
+  a hrubým typem zařízení (iPhone / iPad / Android / počítač), takže kód nejde vymyslet a vítěze jde ověřit.
+  Žádný fingerprint zařízení se neukládá.
+- **Přehled** je na adrese `/stats` (soubor `stats.html`) a vidí ho jen správce s heslem: vítězové nad
+  robotem Nejlepší za celou dobu, počet zařízení, otevření, dohraných kol, průměr hvězdiček na kolo
+  a na session, nejaktivnější zařízení týdne (anonymní označení jako `LIŠKA-472`, odvozené z id; v aplikaci
+  se neukazuje), hry a kola po dnech. Týdny jsou od pondělí do neděle podle českého času.
 - Data ukládá `worker.js` do databáze **Cloudflare D1** `sight-words-stats` (tabulka `ev`, vytvoří se sama).
   Z jednoho zařízení se za den uloží nejvýš 500 událostí.
 

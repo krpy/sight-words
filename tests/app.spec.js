@@ -518,17 +518,14 @@ async function catchEvents(page) {
   return evs;
 }
 
-test('počitadlo: kód hráče je vidět a aplikace posílá jen anonymní údaje o hrách', async ({ page }) => {
+test('počitadlo: aplikace posílá jen anonymní údaje o hrách a žádné skóre neukazuje', async ({ page }) => {
   const evs = await catchEvents(page);
   await page.goto('/index.html?test&track');
-  const code = await page.textContent('#pcode');
-  expect(code).toMatch(/^[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]+-\d{3}$/);
-  // stejný kód spočítá i server (worker.js)
-  const W = await import('../worker.js');
+  await expect(page.locator('#winRow')).toBeHidden();               // bez výhry nad robotem žádný kód
   const pid = await page.evaluate(() => JSON.parse(localStorage.getItem('sw_pid')));
-  expect(W.playerCode(pid)).toBe(code);
+  expect(pid).toMatch(/^[0-9a-f]{32}$/);
   await page.reload();
-  await expect(page.locator('#pcode')).toHaveText(code);            // kód zůstává stejný
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sw_pid')))).toBe(pid);   // id zůstává stejné
   await start(page, 'read');
   const { session } = await state(page);
   for (let k = 0; k < session.length; k++) {
@@ -536,6 +533,7 @@ test('počitadlo: kód hráče je vidět a aplikace posílá jen anonymní údaj
     await page.click('#yes');
   }
   await expect(page.locator('#stDone')).toBeVisible();
+  await expect(page.locator('#treasure')).toBeHidden();
   await expect.poll(() => evs.filter(e => e.t === 'end').length).toBe(1);
   expect(evs.map(e => e.t)).toEqual(['open', 'open', 'start', 'end']);
   expect(evs[2]).toEqual({ pid, sid: evs[2].sid, t: 'start', game: 'read' });
@@ -549,4 +547,41 @@ test('počitadlo: bez ostré adresy (zkušební verze, testy) se nic neposílá'
   await start(page, 'find');
   await page.waitForTimeout(300);
   expect(evs).toEqual([]);
+});
+
+test('poklad: kdo porazí robota na úrovni Nejlepší, dostane tajný kód (a jen ten)', async ({ page }) => {
+  const evs = await catchEvents(page);
+  await page.goto('/index.html?test&track');
+  await page.click('.mode[data-m=memo]');
+  await page.click('#players [data-p="r"]');
+  await page.locator('#botRange').fill('4');
+  await page.click('#start');
+  const { memo } = await state(page);
+  const pairs = {};
+  memo.cards.forEach((c, k) => (pairs[c.w] = pairs[c.w] || []).push(k));
+  // dítě najde každou dvojici napoprvé → robot se nedostane na tah a prohraje 0 : všechny
+  for (const [a, b] of Object.values(pairs)) {
+    await page.click(`.mc[data-k="${a}"]`);
+    await page.click(`.mc[data-k="${b}"]`);
+    await expect(page.locator(`.mc[data-k="${a}"]`)).toHaveClass(/done/);
+  }
+  await expect(page.locator('#treasure')).toBeVisible();
+  const code = await page.textContent('#trCode');
+  expect(code).toMatch(/^ROBOT-[A-HJ-NP-Z2-9]{5}$/);
+  await expect.poll(() => evs.filter(e => e.t === 'end').length).toBe(1);
+  expect(evs.find(e => e.t === 'end')).toMatchObject({ game: 'memo', robot: 4, result: 'win', code });
+  // kód zůstane v Nastavení i po zavření a novém načtení
+  await page.click('#change');
+  await page.reload();
+  await expect(page.locator('#winRow')).toBeVisible();
+  await expect(page.locator('#winCodeSet')).toHaveText(code);
+  // další kolo bez výhry kód na konci neukáže
+  await page.click('.mode[data-m=read]');
+  await page.click('#start');
+  const { session } = await state(page);
+  for (let k = 0; k < session.length; k++) {
+    await expect(page.locator('#bigWord')).toHaveText(session[k].w);
+    await page.click('#yes');
+  }
+  await expect(page.locator('#treasure')).toBeHidden();
 });
