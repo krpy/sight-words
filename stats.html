@@ -129,7 +129,9 @@ async function load(){
   if(res.status === 401){ key = ''; try{ localStorage.removeItem('stats_key'); }catch(e){} $('loginErr').textContent = 'Špatné heslo.'; $('loginErr').hidden = false; $('login').hidden = false; $('view').hidden = true; return; }
   if(!res.ok){
     const j = await res.json().catch(()=>({}));
-    return fail(j.error === 'nokey' ? 'V Cloudflare zatím není nastavené heslo STATS_KEY.' : j.error === 'nodb' ? 'Worker nemá připojenou databázi D1.' : 'Přehled se nepodařilo načíst (chyba ' + res.status + ').');
+    // při chybě ukázat i políčko na heslo, aby šlo zkusit znovu (nebo zadat jiné)
+    $('login').hidden = false; $('view').hidden = true;
+    return fail(j.error === 'nokey' ? 'Běžící verze Workeru nevidí heslo STATS_KEY. V Cloudflare ho nastavte jako Secret v Settings → Variables and Secrets (ne v části Build) a nasaďte (Deploy). Pak to zkuste znovu.' : j.error === 'nodb' ? 'Worker nemá připojenou databázi D1.' : 'Přehled se nepodařilo načíst (chyba ' + res.status + ').');
   }
   data = await res.json(); week = data.week;
   $('login').hidden = true; $('view').hidden = false;
