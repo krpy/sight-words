@@ -585,3 +585,67 @@ test('poklad: kdo porazí robota na úrovni Nejlepší, dostane tajný kód (a j
   }
   await expect(page.locator('#treasure')).toBeHidden();
 });
+
+test('šílený robot: odemkne ho jen dospělý (násobilka), pamatuje si všechno a výhra dá poklad', async ({ page }) => {
+  const evs = await catchEvents(page);
+  await page.goto('/index.html?test&track');
+  await page.click('.mode[data-m=memo]');
+  await page.click('#players [data-p="r"]');
+  await expect(page.locator('#botRange')).toHaveAttribute('max', '4');
+  await expect(page.locator('#botScale [data-r="5"]')).toBeHidden();
+  // špatná odpověď nic neodemkne
+  await page.click('#insLink');
+  await expect(page.locator('#gate')).toBeVisible();
+  await page.fill('#gateIn', '1');
+  await page.click('#gate button');
+  await expect(page.locator('#gate')).toHaveClass(/wrong/);
+  await expect(page.locator('#botRange')).toHaveAttribute('max', '4');
+  // správná odpověď odemkne šíleného robota
+  const [a, b] = (await page.textContent('#gateQ')).match(/\d+/g).map(Number);
+  await page.fill('#gateIn', String(a * b));
+  await page.click('#gate button');
+  await expect(page.locator('#gate')).toBeHidden();
+  await expect(page.locator('#botRange')).toHaveAttribute('max', '5');
+  await expect(page.locator('#botRange')).toHaveValue('5');
+  await expect(page.locator('#botName')).toHaveText('Insane');
+  await expect(page.locator('#botDesc')).toContainText('every card');
+  await page.reload();                                              // zůstane odemčený
+  await expect(page.locator('#botRange')).toHaveValue('5');
+  // robot si zapamatuje každou otočenou kartu
+  await page.click('#start');
+  const { memo } = await state(page);
+  const pairs = {};
+  memo.cards.forEach((c, k) => (pairs[c.w] = pairs[c.w] || []).push(k));
+  const list = Object.values(pairs);
+  for (const [x, y] of list) {
+    await page.click(`.mc[data-k="${x}"]`);
+    await page.click(`.mc[data-k="${y}"]`);
+    await expect(page.locator(`.mc[data-k="${x}"]`)).toHaveClass(/done/);
+  }
+  await expect(page.locator('#treasure')).toBeVisible();
+  await expect(page.locator('#trTitle')).toHaveText('You beat the INSANE robot!');
+  const code = await page.textContent('#trCode');
+  await expect.poll(() => evs.filter(e => e.t === 'end').length).toBe(1);
+  expect(evs.find(e => e.t === 'end')).toMatchObject({ robot: 5, result: 'win', code });
+  // rodič ho může zase schovat
+  await page.click('#change');
+  await page.click('#insLink');
+  await expect(page.locator('#botRange')).toHaveAttribute('max', '4');
+  await expect(page.locator('#botRange')).toHaveValue('4');
+});
+
+test('šílený robot: každou kartu, kterou uvidí, si zapamatuje', async ({ page }) => {
+  await page.goto('/index.html?test');
+  await page.evaluate(() => { const o = JSON.parse(localStorage.getItem('sw_opt') || '{}'); Object.assign(o, { mode: 'memo', bot: true, insane: true, robot: 5 }); localStorage.setItem('sw_opt', JSON.stringify(o)); });
+  await page.reload();
+  await page.click('#start');
+  const { memo } = await state(page);
+  const pairs = {};
+  memo.cards.forEach((c, k) => (pairs[c.w] = pairs[c.w] || []).push(k));
+  const list = Object.values(pairs);
+  // dítě otočí dvě karty, které k sobě nepatří → robot je obě zná a na tahu je robot
+  await page.click(`.mc[data-k="${list[0][0]}"]`);
+  await page.click(`.mc[data-k="${list[1][0]}"]`);
+  const known = await page.evaluate(() => [...window.swTest().memo.mem]);
+  expect(known).toEqual(expect.arrayContaining([list[0][0], list[1][0]]));
+});

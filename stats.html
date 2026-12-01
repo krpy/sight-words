@@ -84,7 +84,7 @@ tr:last-child td{border-bottom:0}
     </div>
     <div class="tiles" id="tiles"></div>
 
-    <h2>🏆 Vítězové nad robotem Nejlepší</h2>
+    <h2>🏆 Vítězové nad robotem Nejlepší a Šílený</h2>
     <div class="card scroll"><table id="winners"></table></div>
     <p class="note">Za celou dobu, nejnovější nahoře. Dítě po výhře uvidí v aplikaci kód pokladu (a najde ho i v Nastavení). Když vám rodič kód pošle, najdete ho tady. Typ zařízení si můžete ověřit dotazem („Hrálo dítě na iPhonu?“).</p>
 
@@ -113,7 +113,7 @@ tr:last-child td{border-bottom:0}
 const $ = id=>document.getElementById(id);
 const esc = t=>String(t).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const GAME = {read:'Čtení s rodičem', find:'Najdi slovo', memo:'Pexeso', sudoku:'Slovní sudoku'};
-const LEVEL = {1:'Lehký', 2:'Střední', 3:'Pokročilý', 4:'Nejlepší'};
+const LEVEL = {1:'Lehký', 2:'Střední', 3:'Pokročilý', 4:'Nejlepší', 5:'Šílený'};
 const num = v=>v == null ? '–' : String(v).replace('.', ',');
 const dm = d=>{ const [y,m,dd] = d.split('-'); return `${+dd}. ${+m}.`; };
 const WD = ['po','út','st','čt','pá','so','ne'];
@@ -149,7 +149,7 @@ function render(){
     [d.stars, 'hvězdiček celkem'], [num(d.avgStarsPerRound), 'Ø hvězdiček na kolo'], [num(d.avgStarsPerSession), 'Ø hvězdiček na session'],
   ].map(([v,l])=>`<div class="card tile"><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`).join('');
 
-  $('top').innerHTML = `<thead><tr><th>#</th><th>Zařízení</th><th class="n">Kola</th><th class="n">Hvězdičky</th><th class="n">Dny</th><th class="n">Session</th><th class="n">Robot Nejlepší</th></tr></thead><tbody>` +
+  $('top').innerHTML = `<thead><tr><th>#</th><th>Zařízení</th><th class="n">Kola</th><th class="n">Hvězdičky</th><th class="n">Dny</th><th class="n">Session</th><th class="n">Robot Nejl./Šíl.</th></tr></thead><tbody>` +
     (d.top.length ? d.top.map((p,k)=>`<tr><td>${k+1}</td><td><b>${esc(p.code)}</b></td><td class="n">${p.rounds}</td><td class="n">${p.stars}</td><td class="n">${p.days}</td><td class="n">${p.sessions}</td><td class="n">${p.bestWins ? `<span class="gold">🏆 ${p.bestWins}×</span>` : '–'}</td></tr>`).join('')
       : `<tr><td colspan="7" class="muted">Žádná data.</td></tr>`) + `</tbody>`;
 
@@ -164,9 +164,9 @@ function render(){
 
   $('robot').innerHTML = `<thead><tr><th>Úroveň</th><th class="n">Her</th><th class="n">Dítě vyhrálo</th><th class="n">Remíza</th><th class="n">Robot vyhrál</th></tr></thead><tbody>` +
     d.robot.map(r=>`<tr><td>${LEVEL[r.level]}</td><td class="n">${r.games}</td><td class="n">${r.wins}</td><td class="n">${r.ties}</td><td class="n">${r.games - r.wins - r.ties}</td></tr>`).join('') + `</tbody>`;
-  $('winners').innerHTML = `<thead><tr><th>Kód pokladu</th><th>Kdy</th><th>Zařízení</th><th>Označení</th></tr></thead><tbody>` +
-    (d.winners.length ? d.winners.map(w=>`<tr><td><b class="gold">${esc(w.code)}</b></td><td>${dm(w.day)} ${w.day.slice(0,4)} ${esc(w.time)}</td><td>${esc(w.dev || '–')}</td><td>${esc(w.device)}</td></tr>`).join('')
-      : `<tr><td colspan="4" class="muted">Zatím nikdo robota na úrovni Nejlepší neporazil.</td></tr>`) + `</tbody>`;
+  $('winners').innerHTML = `<thead><tr><th>Kód pokladu</th><th>Robot</th><th>Kdy</th><th>Zařízení</th><th>Označení</th></tr></thead><tbody>` +
+    (d.winners.length ? d.winners.map(w=>`<tr><td><b class="gold">${esc(w.code)}</b></td><td>${LEVEL[w.level] || '–'}</td><td>${dm(w.day)} ${w.day.slice(0,4)} ${esc(w.time)}</td><td>${esc(w.dev || '–')}</td><td>${esc(w.device)}</td></tr>`).join('')
+      : `<tr><td colspan="5" class="muted">Zatím nikdo robota na úrovni Nejlepší ani Šílený neporazil.</td></tr>`) + `</tbody>`;
 }
 
 const shift = n=>{ const t = new Date(week + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0,10); };
