@@ -338,6 +338,51 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
 @keyframes wob{20%{transform:rotate(-8deg)} 40%{transform:rotate(7deg)} 60%{transform:rotate(-4deg)} 80%{transform:rotate(2deg)}}
 @media (prefers-reduced-motion: no-preference){ .wob{animation:wob .55s ease} .speak{animation:pulse .6s ease 2} .scell.pop{animation:pop .35s ease} .scell.hintc{animation:pulse .8s ease 3} }
 
+/* překvapení: zlatá karta, včelka, schovaný robot se slovem dne, sezónní efekty */
+.mc .f.gold{box-shadow:inset 0 0 0 5px #F2B100, 0 0 18px rgba(242,177,0,.6)}
+.mc .f.w.gold{background:linear-gradient(135deg,#FFF4CC,#FFE08A 50%,#FFF4CC)}
+.mc .f.gold span{color:#1C1C1E}
+.goldToast{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:7; background:linear-gradient(135deg,#FFE08A,#F2B100); color:#1C1C1E; border-radius:999px; padding:12px 22px; font-size:22px; font-weight:800; white-space:nowrap; box-shadow:0 10px 30px rgba(242,177,0,.5); pointer-events:none}
+.goldToast[hidden]{display:none}
+.mascotWrap{position:relative; display:flex; justify-content:center; width:100%; flex:none}
+.mascot{cursor:pointer; -webkit-tap-highlight-color:transparent}
+.mascot:focus-visible{outline:3px solid #409CFF; outline-offset:4px; border-radius:20px}
+.beeSay{position:absolute; top:0; right:max(4%, calc(50% - 190px)); background:var(--surface); color:var(--ink); border-radius:18px; padding:8px 14px; font-family:var(--read); font-weight:700; font-size:clamp(1.2rem,4vh,1.8rem); box-shadow:0 6px 18px rgba(0,0,0,.15), inset 0 0 0 2px #FFC93C; pointer-events:none}
+.beeSay[hidden]{display:none}
+.secHead{position:relative}
+.modes,.setup .group{position:relative; z-index:1}
+.peekBot{position:absolute; right:14px; bottom:-30px; width:58px; height:58px; border:0; background:none; padding:0; cursor:pointer; z-index:0}
+.peekBot svg{width:100%; height:100%; display:block}
+.wotd{position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:16px}
+.wotd[hidden]{display:none}
+.wotdCard{background:var(--surface); color:var(--ink); border-radius:28px; padding:18px 20px; width:min(420px,100%); max-height:100%; overflow:auto; display:flex; flex-direction:column; align-items:center; gap:6px; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.wotdBot{width:96px; height:96px}
+.wotdBot svg{width:100%; height:100%}
+.wotdLbl{margin:0; font-size:13px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:.4px}
+.wotdWord{font-family:var(--read); font-weight:700; font-size:clamp(3rem,12vh,5rem); line-height:1}
+.wotdPic{width:min(220px,70%); aspect-ratio:5/4; background:var(--panel); border-radius:16px; overflow:hidden}
+.wotdPic svg{width:100%; height:100%}
+.wotdJoke{margin:4px 0 8px; font-family:var(--read); font-size:clamp(1.1rem,3vh,1.4rem)}
+.wotdCard .btn{min-width:160px}
+.fx .c.e{background:none; width:auto; height:auto; font-size:var(--fs,22px); line-height:1}
+@keyframes peek{from{transform:translateY(46px)} to{transform:translateY(0)}}
+@keyframes tilt{0%,86%,100%{transform:rotate(0)} 90%{transform:rotate(-12deg)} 95%{transform:rotate(10deg)}}
+@keyframes spin{from{transform:rotate(0)} to{transform:rotate(360deg)}}
+@keyframes buzz{0%,100%{transform:translate(0,0)} 20%{transform:translate(-4px,2px)} 40%{transform:translate(4px,-2px)} 60%{transform:translate(-3px,-2px)} 80%{transform:translate(3px,2px)}}
+@keyframes flipY{from{transform:rotateY(0)} to{transform:rotateY(360deg)}}
+@keyframes shine{0%,100%{filter:brightness(1)} 50%{filter:brightness(1.25)}}
+@media (prefers-reduced-motion: no-preference){
+  .peekBot{animation:peek .9s ease-out both}
+  .peekBot svg{animation:tilt 4s ease-in-out 1.2s infinite; transform-origin:50% 90%}
+  .mc.open .f.gold,.mc.done .f.gold{animation:shine 1.6s ease-in-out infinite}
+  .goldToast:not([hidden]){animation:toastIn .35s ease-out}
+  .mascot.a-spin{animation:spin .8s ease-in-out}
+  .mascot.a-hop{animation:hop .45s ease-in-out 2}
+  .mascot.a-buzz{animation:buzz .12s linear 6}
+  .mascot.a-flip{animation:flipY .9s ease-in-out}
+  .beeSay:not([hidden]){animation:pop .25s ease-out}
+}
+
 /* efekty */
 .fx{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:50}
 .fx .c{position:absolute; top:-24px; width:10px; height:16px; border-radius:3px; animation:fall linear forwards}
@@ -482,6 +527,7 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
     <div class='stage' id='stMemo' hidden>
       <div class='players' id='memoPlayers' hidden></div>
       <div class='turnToast' id='turnToast' role='status' aria-live='polite'></div>
+      <div class='goldToast' id='goldToast' role='status' aria-live='polite' hidden>✨ <span data-i='goldT'>Golden card!</span> ✨</div>
       <p class='memoInfo' id='memoInfo'></p>
       <div class='memo' id='memo'></div>
     </div>
@@ -505,7 +551,7 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
     </div>
 
     <div class='stage done' id='stDone' hidden>
-      <div class='mascot' id='mascot'></div>
+      <div class='mascotWrap'><div class='mascot' id='mascot' role='button' tabindex='0' data-ia='beeL' aria-label='Tap the bee'></div><div class='beeSay' id='beeSay' aria-live='polite' hidden></div></div>
       <div class='doneStars' id='doneStars'></div>
       <div class='doneTitle' id='doneTitle'></div>
       <p class='doneMsg' id='doneMsg'></p>
@@ -528,6 +574,16 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
   </div>
 </div>
 <div class='fx' id='fx' aria-hidden='true'></div>
+<div class='wotd' id='wotd' hidden>
+  <div class='wotdCard' role='dialog' aria-modal='true' aria-labelledby='wotdWord'>
+    <div class='wotdBot' id='wotdBot' aria-hidden='true'></div>
+    <p class='wotdLbl' data-i='wotd'>Word of the day</p>
+    <div class='wotdWord' id='wotdWord'></div>
+    <div class='wotdPic' id='wotdPic'></div>
+    <p class='wotdJoke' id='wotdJoke'></p>
+    <button class='btn primary' id='wotdClose' type='button' data-i='close'>Close</button>
+  </div>
+</div>
 <script>
 // záchranná síť: když aplikace při spuštění spadne (např. kvůli starým uloženým datům),
 // ukáže se místo prázdné stránky hláška a tlačítko, které uložená data smaže
@@ -634,7 +690,7 @@ const I18N = {
   d_sudoku:(r,m,h)=>`All ${r} puzzles solved. Mistakes: ${m} · Hints: ${h}.`,
   m_memo:'Memory game', m_memo_d:'Match each word with its picture (up to 6 pairs).',
   o_pics:'Show picture right away', o_sound:'Sound effects', winRow:'Robot treasure code', trackNote:'The app anonymously counts which games are played – no names or personal data.', o_voice:'Say words aloud', players:'Players', vsBot:'Against the robot', botT:'Robot', bot1:'Easy', bot2:'Medium', bot3:'Clever', bot4:'Best', robot:'Robot',
-  botDesc:(a,b)=>`Remembers ${a} of every ${b} cards it sees.`, botLost:'The robot was lucky this time. Try again?', tr_t:'You beat the best robot!', tr_t5:'You beat the INSANE robot!', bot5:'Insane', botAll:'Remembers every card it sees. Only luck can beat it.', insOpen:'🔒 For grown-ups', insHide:'Hide the insane robot', gateQ:(a,b)=>`Grown-ups only: what is ${a} × ${b}?`, gateOk:'OK', tr_d:'Secret treasure code – grown-ups, please send it to the app’s author.', onTurn:'Turn', flipT:'Show cards for',
+  botDesc:(a,b)=>`Remembers ${a} of every ${b} cards it sees.`, botLost:'The robot was lucky this time. Try again?', tr_t:'You beat the best robot!', goldT:'Golden card!', beeL:'Tap the bee', wotd:'Word of the day', wotdL:'A robot with the word of the day', tr_t5:'You beat the INSANE robot!', bot5:'Insane', botAll:'Remembers every card it sees. Only luck can beat it.', insOpen:'🔒 For grown-ups', insHide:'Hide the insane robot', gateQ:(a,b)=>`Grown-ups only: what is ${a} × ${b}?`, gateOk:'OK', tr_d:'Secret treasure code – grown-ups, please send it to the app’s author.', onTurn:'Turn', flipT:'Show cards for',
   player:n=>`Player ${n}`, turn:nm=>`${nm}’s turn`, memoInfoM:(f,p)=>`Found ${f} of ${p}`,
   winner:nm=>`${nm} wins!`, tie:'It’s a draw!', tieMsg:ns=>`${ns.join(' and ')} found the same number of pairs.`, names:'Player names', scores:'Pairs found: ', start:'Start', sayTip:'Tap a card to hear how the word sounds.',
   reveal:'Show picture', hide:'Hide picture', listen:'Listen', yes:'✓ Knows it', no:'✗ Not yet', replay:'Play the word again',
@@ -667,7 +723,7 @@ const I18N = {
   d_sudoku:(r,m,h)=>`Všech ${r} sudoku vyřešeno. Chyby: ${m} · Nápovědy: ${h}.`,
   m_memo:'Pexeso', m_memo_d:'Hledání dvojic slovo + obrázek (nejvýš 6 dvojic).',
   o_pics:'Obrázek ukázat hned', o_sound:'Zvukové efekty', winRow:'Kód za poraženého robota', trackNote:'Aplikace anonymně počítá, které hry se hrají – bez jmen a osobních údajů.', o_voice:'Vyslovovat slova', players:'Hráči', vsBot:'Proti robotovi', botT:'Robot', bot1:'Lehký', bot2:'Střední', bot3:'Pokročilý', bot4:'Nejlepší', robot:'Robot',
-  botDesc:(a,b)=>`Pamatuje si ${a} z ${b} otočených karet.`, botLost:'Tentokrát měl robot štěstí. Zkusíme to znovu?', tr_t:'Porazil(a) jsi nejlepšího robota!', tr_t5:'Porazil(a) jsi šíleného robota!', bot5:'Šílený', botAll:'Pamatuje si každou otočenou kartu. Porazit se dá jen se štěstím.', insOpen:'🔒 Pro rodiče', insHide:'Skrýt šíleného robota', gateQ:(a,b)=>`Jen pro rodiče: kolik je ${a} × ${b}?`, gateOk:'OK', tr_d:'Tajný kód pokladu – rodiče, pošlete ho prosím autorovi aplikace.', onTurn:'Na tahu', flipT:'Ukázat karty na',
+  botDesc:(a,b)=>`Pamatuje si ${a} z ${b} otočených karet.`, botLost:'Tentokrát měl robot štěstí. Zkusíme to znovu?', tr_t:'Porazil(a) jsi nejlepšího robota!', goldT:'Zlatá karta!', beeL:'Klepni na včelku', wotd:'Slovo dne', wotdL:'Robot se slovem dne', tr_t5:'Porazil(a) jsi šíleného robota!', bot5:'Šílený', botAll:'Pamatuje si každou otočenou kartu. Porazit se dá jen se štěstím.', insOpen:'🔒 Pro rodiče', insHide:'Skrýt šíleného robota', gateQ:(a,b)=>`Jen pro rodiče: kolik je ${a} × ${b}?`, gateOk:'OK', tr_d:'Tajný kód pokladu – rodiče, pošlete ho prosím autorovi aplikace.', onTurn:'Na tahu', flipT:'Ukázat karty na',
   player:n=>`Hráč ${n}`, turn:nm=>`Na tahu: ${nm}`, memoInfoM:(f,p)=>`Nalezeno ${f} z ${p}`,
   winner:nm=>`Vyhrává ${nm}!`, tie:'Remíza!', tieMsg:ns=>`Stejný počet dvojic: ${ns.join(' a ')}.`, names:'Jména hráčů', scores:'Nalezené dvojice: ', start:'Začít', sayTip:'Klepněte na kartu a uslyšíte, jak se slovo čte.',
   reveal:'Ukázat obrázek', hide:'Schovat obrázek', listen:'Poslechnout', yes:'✓ Umí', no:'✗ Ještě ne', replay:'Přehrát slovo znovu',
@@ -867,14 +923,17 @@ grid.onclick = e=>{ const c = e.target.closest('.card'); if(c) say(c.dataset.w);
 
 // ---------- efekty ----------
 let fxT = 0;
-function confetti(n){
+function confetti(n, gold){
   if(reduce) return;
-  const cols = ['#FFD43B','#F25F5C','#4DABF7','#69DB7C','#845EF7','#FF922B'];
+  const cols = gold ? ['#FFD43B','#F2B100','#FFE08A','#D99A00'] : ['#FFD43B','#F25F5C','#4DABF7','#69DB7C','#845EF7','#FF922B'];
+  const em = gold ? null : SEASON_FX[season()];      // v sezóně místo konfet sníh, motýli, netopýři…
   let h = '';
   for(let k=0; k<n; k++){
-    const left = (Math.random()*100).toFixed(1), dur = (2.2+Math.random()*1.6).toFixed(2), del = (Math.random()*.7).toFixed(2);
-    const dx = Math.round(Math.random()*180-90), r = Math.round(Math.random()*900-450);
-    h += `<span class='c' style='left:${left}%;background:${cols[k%cols.length]};animation-duration:${dur}s;animation-delay:${del}s;--dx:${dx}px;--r:${r}deg'></span>`;
+    const left = (Math.random()*100).toFixed(1), dur = ((em ? 3.4 : 2.2)+Math.random()*1.6).toFixed(2), del = (Math.random()*.7).toFixed(2);
+    const dx = Math.round(Math.random()*180-90), r = Math.round(Math.random()*(em ? 240 : 900)-(em ? 120 : 450));
+    h += em
+      ? `<span class='c e' style='left:${left}%;--fs:${16+Math.round(Math.random()*18)}px;color:${em.col[k%em.col.length]};animation-duration:${dur}s;animation-delay:${del}s;--dx:${dx}px;--r:${r}deg'>${em.ch[k%em.ch.length]}</span>`
+      : `<span class='c' style='left:${left}%;background:${cols[k%cols.length]};animation-duration:${dur}s;animation-delay:${del}s;--dx:${dx}px;--r:${r}deg'></span>`;
   }
   fx.innerHTML = h; clearTimeout(fxT); fxT = setTimeout(()=>{ fx.innerHTML=''; }, 5000);
 }
@@ -916,7 +975,127 @@ ${arms}
 <circle cx='84' cy='88' r='7' fill='${k}'/><circle cx='116' cy='88' r='7' fill='${k}'/>
 <circle cx='86.5' cy='85.5' r='2.4' fill='#fff'/><circle cx='118.5' cy='85.5' r='2.4' fill='#fff'/>
 <circle cx='72' cy='104' r='6' fill='#FF8FA3'/><circle cx='128' cy='104' r='6' fill='#FF8FA3'/>
-${brows}${mouth}</svg>`;
+${brows}${mouth}${seasonHat('bee')}</svg>`;
+}
+
+// ---------- překvapení ----------
+// Nic se nepočítá ani nehodnotí, jen občas potěší: sezónní efekty, zlatá dvojice v pexesu,
+// včelka na konci kola, na kterou se dá klepnout, a schovaný robot se slovem dne.
+const TESTMODE = /[?&]test\b/.test(location.search);
+const qs = k=>{ const m = location.search.match(new RegExp('[?&]' + k + '=([a-z]+)')); return m ? m[1] : null; };
+function season(){                    // v testech jen s ?season=…
+  const forced = qs('season'); if(forced) return forced === 'none' ? null : forced;
+  if(TESTMODE) return null;
+  const d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate();
+  if(md >= 1201 || md <= 106) return 'xmas';         // 1. 12. – 6. 1.
+  if(md >= 1025 && md <= 1102) return 'halloween';   // 25. 10. – 2. 11.
+  if(md >= 320 && md <= 531) return 'spring';        // 20. 3. – 31. 5.
+  if(md >= 615 && md <= 831) return 'summer';        // 15. 6. – 31. 8.
+  return null;
+}
+const SEASON_FX = {
+  xmas: {ch:['❄','❅','❆','✦'], col:['#7FB8F0','#A9D2F7','#5C9EDB','#C9E4FA']},
+  spring: {ch:['🦋','🌸','🌼','🐞'], col:['#000']},
+  halloween: {ch:['🦇','🎃','👻','🕸'], col:['#000']},
+};
+function seasonHat(who){              // doplněk k včelce / robotovi (SVG)
+  const s = season(), k = '#2B2B2B';
+  if(who === 'bee'){
+    if(s === 'xmas') return `<path d='M66 62 Q78 22 120 14 Q146 12 156 34 Q132 26 124 40 L134 62 Z' fill='#E03131' stroke='${k}' stroke-width='3' stroke-linejoin='round'/><circle cx='156' cy='36' r='9' fill='#fff' stroke='${k}' stroke-width='2.5'/><rect x='60' y='56' width='80' height='14' rx='7' fill='#fff' stroke='${k}' stroke-width='3'/>`;
+    if(s === 'spring') return `<g stroke='${k}' stroke-width='2'>${[[78,60],[100,52],[122,60]].map(([x,y],i)=>`<g transform='translate(${x} ${y})'>${[0,72,144,216,288].map(a=>`<circle cx='${(7*Math.cos(a*Math.PI/180)).toFixed(1)}' cy='${(7*Math.sin(a*Math.PI/180)).toFixed(1)}' r='5' fill='${['#FF8FA3','#FFFFFF','#B197FC'][i]}'/>`).join('')}<circle r='4' fill='#FFD43B'/></g>`).join('')}</g>`;
+    if(s === 'halloween') return `<path d='M100 6 L76 58 L124 58 Z' fill='#5F3DC4' stroke='${k}' stroke-width='3' stroke-linejoin='round'/><ellipse cx='100' cy='60' rx='40' ry='8' fill='#5F3DC4' stroke='${k}' stroke-width='3'/>`;
+    if(s === 'summer') return `<g stroke='${k}' stroke-width='3'><rect x='70' y='79' width='26' height='18' rx='7' fill='#1C1C1E'/><rect x='104' y='79' width='26' height='18' rx='7' fill='#1C1C1E'/><path d='M96 86 L104 86' fill='none'/></g>`;
+    return '';
+  }
+  if(s === 'xmas') return `<path d='M18 26 Q26 2 52 2 Q66 4 70 16 Q58 12 54 20 L60 26 Z' fill='#E03131' stroke='${k}' stroke-width='2.5' stroke-linejoin='round'/><circle cx='70' cy='17' r='5' fill='#fff' stroke='${k}' stroke-width='2'/><rect x='14' y='22' width='52' height='9' rx='4.5' fill='#fff' stroke='${k}' stroke-width='2.5'/>`;
+  return '';
+}
+function robotSvg(wave){              // malý robot (schovaný na hlavní obrazovce, mává v okně se slovem dne)
+  const k = '#2B2B2B';
+  const arm = wave ? `<path d='M66 62 Q78 54 76 40' stroke='${k}' stroke-width='4' fill='none' stroke-linecap='round'><animateTransform attributeName='transform' type='rotate' values='0 66 62;-18 66 62;0 66 62' dur='0.6s' repeatCount='indefinite'/></path><circle cx='76' cy='38' r='5' fill='#B8C4D6' stroke='${k}' stroke-width='2.5'/>` : '';
+  return `<svg viewBox='0 0 84 84' xmlns='http://www.w3.org/2000/svg'>
+<path d='M42 14 V26' stroke='${k}' stroke-width='3'/><circle cx='42' cy='11' r='5' fill='#F25F5C' stroke='${k}' stroke-width='2.5'/>
+<rect x='8' y='38' width='8' height='16' rx='3' fill='#8EA0B8' stroke='${k}' stroke-width='2.5'/><rect x='68' y='38' width='8' height='16' rx='3' fill='#8EA0B8' stroke='${k}' stroke-width='2.5'/>
+<rect x='14' y='26' width='56' height='44' rx='14' fill='#B8C4D6' stroke='${k}' stroke-width='3'/>
+<rect x='21' y='34' width='42' height='22' rx='10' fill='#1C3A5E'/>
+<circle cx='33' cy='45' r='6' fill='#7CF2FF'/><circle cx='51' cy='45' r='6' fill='#7CF2FF'/><circle cx='34.5' cy='43.5' r='2' fill='#fff'/><circle cx='52.5' cy='43.5' r='2' fill='#fff'/>
+<path d='M32 62 Q42 68 52 62' stroke='${k}' stroke-width='3' fill='none' stroke-linecap='round'/>
+<rect x='22' y='70' width='40' height='14' rx='5' fill='#8EA0B8' stroke='${k}' stroke-width='3'/>
+${arm}${seasonHat('robot')}</svg>`;
+}
+
+// --- včelka na konci kola: po klepnutí pokaždé udělá něco jiného ---
+let roundWords = [], beeLast = '', beeT = 0;
+function beeTap(){
+  const m = $('mascot'), b = $('beeSay');
+  const acts = ['spin','hop','buzz','flip','word','word'].filter(a=>a !== beeLast || a === 'word');
+  const a = pick(acts); beeLast = a;
+  m.classList.remove('a-spin','a-hop','a-buzz','a-flip'); void m.offsetWidth;
+  let text = '';
+  if(a === 'word' && roundWords.length){ text = pick(roundWords); say(text); }
+  else if(a === 'buzz'){ text = 'Bzzz!'; play('flip'); }
+  else if(a === 'spin'){ text = 'Wheee!'; m.classList.add('a-spin'); }
+  else if(a === 'flip'){ text = '★'; m.classList.add('a-flip'); }
+  else { text = 'Hop!'; m.classList.add('a-hop'); }
+  if(a === 'buzz') m.classList.add('a-buzz');
+  b.textContent = text; b.hidden = false;
+  clearTimeout(beeT); beeT = setTimeout(()=>{ b.hidden = true; }, 1800);
+}
+$('mascot').onclick = beeTap;
+$('mascot').onkeydown = e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); beeTap(); } };
+
+// --- zlatá karta v pexesu: zhruba v každé dvacáté hře je jedna dvojice zlatá (pozná se až po otočení) ---
+const goldChance = ()=>TESTMODE ? /[?&]gold\b/.test(location.search) : Math.random() < 1/20;
+function goldFound(){
+  const t = $('goldToast'); t.hidden = false;
+  confetti(90, true); play('great');
+  say('You found the golden card!');
+  setTimeout(()=>{ t.hidden = true; }, 2200);
+}
+
+// --- schovaný robot se slovem dne ---
+// Občas (asi při každém druhém otevření) vykoukne zpoza nadpisu na hlavní obrazovce. Po klepnutí ukáže
+// slovo dne (stejné celý den), jeho obrázek a vtipnou větu a přečte je. Vtipy jsou anglicky (čte je hlas).
+const WOTD_JOKES = {
+  see:'I see a cat in my hat!', me:'The dog licks me. Yuck!', is:'My cat is a ninja!', for:'A big cake for me!',
+  a:'A frog in a sock!', A:'A pig can sing!', the:'The cow says moo. The duck says quack!', an:'An ant on an apple!',
+  at:'Look at the silly monkey!', I:'I am a little dinosaur. Roar!', am:'I am a banana!', you:'You have a nose. I have a nose too!',
+  can:'A pig can not fly. Or can it?', be:'I want to be a robot. Beep boop!', he:'He has a big, big hat.', she:'She can jump like a frog!',
+  we:'We are silly monkeys!', are:'You are my best friend!', and:'Cats and dogs and frogs and hogs!', like:'I like ice cream on my nose!',
+  likes:'My dog likes socks. Yum!', but:'I can run, but a snail can not!', us:'Come with us to the moon!', up:'Up, up, up goes the balloon!',
+  not:'A cat is not a dog. Meow!', on:'A bug on a rug!', down:'Down the slide. Wheee!', big:'A big elephant in a little car!',
+  little:'A little mouse with a big cheese!', it:'It is a monster! No, it is my teddy.', go:'Ready, steady, go! Zoom!', in:'A fish in my bath!'
+};
+function wordOfDay(){
+  const list = (pool().length ? uniq(pool()) : uniq(words)).map(x=>x.w).sort();
+  const d = new Date(), key = d.getFullYear() + '-' + (d.getMonth()+1) + '-' + d.getDate();
+  let h = 0; for(const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return list[h % list.length];
+}
+function showWotd(){
+  const w = wordOfDay(), x = byW[w], joke = WOTD_JOKES[w] || x.s;
+  $('wotdBot').innerHTML = robotSvg(true);
+  $('wotdWord').textContent = w;
+  $('wotdPic').innerHTML = fixSvg(x.svg, 'wd');
+  $('wotdJoke').textContent = joke;
+  $('wotd').hidden = false; $('wotdClose').focus();
+  const pb = $('peekBot'); if(pb) pb.remove();
+  say(w, ()=>{ if(!$('wotd').hidden) say(joke); });
+}
+function closeWotd(){ $('wotd').hidden = true; try{ if(canSay) speechSynthesis.cancel(); }catch(e){} }
+$('wotdClose').onclick = closeWotd;
+$('wotd').onclick = e=>{ if(e.target === $('wotd')) closeWotd(); };
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && !$('wotd').hidden) closeWotd(); });
+function peekRobot(){                 // v testech jen s ?robot
+  if(TESTMODE ? !/[?&]robot\b/.test(location.search) : Math.random() >= .5) return;
+  setTimeout(()=>{
+    const heads = document.querySelectorAll('.setup .secHead'), spot = heads[pick([0, heads.length - 1])];
+    if(!spot || document.body.classList.contains('playing')) return;
+    const b = document.createElement('button');
+    b.className = 'peekBot'; b.id = 'peekBot'; b.type = 'button'; b.setAttribute('aria-label', T('wotdL'));
+    b.innerHTML = robotSvg(false); b.onclick = showWotd;
+    spot.appendChild(b);
+  }, TESTMODE ? 0 : 1500);
 }
 
 // ---------- přepínání obrazovek ----------
@@ -1001,7 +1180,8 @@ function showDone(tier, perfect, msg, missedWords, title, note){
   enterStage('stDone');
   const d = $('stDone');
   d.classList.remove('great','soso','low'); d.classList.add(tier);
-  $('mascot').innerHTML = bee(tier);
+  $('mascot').innerHTML = bee(tier); $('beeSay').hidden = true; $('mascot').className = 'mascot';
+  roundWords = [...new Set(curMode==='memo' ? memo.cards.map(c=>c.w) : curMode==='sudoku' ? Object.keys(sud.use) : session.map(x=>x.w))];
   $('doneStars').innerHTML = [0,1,2].map(k=>STAR(k<earned ? '' : 'off')).join('');
   $('doneTitle').textContent = title ? title : tier==='great'
     ? (perfect ? pick(T('great')) : pick(T('good')))
@@ -1091,10 +1271,10 @@ function startMemo(){
   const n = opt.bot ? 2 : opt.players;
   clearTimeout(botTimer);
   memo = {cards: mix(ws.flatMap(x=>[{w:x.w, t:'w'}, {w:x.w, t:'p'}])), open:[], moves:0, pairs:ws.length, found:0, lock:false,
-          players:n, cur:0, score:Array(n).fill(0), bot:opt.bot, mem:new Set()};
-  fx.innerHTML = '';
+          players:n, cur:0, score:Array(n).fill(0), bot:opt.bot, mem:new Set(), gold: goldChance() ? pick(ws).w : null};
+  fx.innerHTML = ''; $('goldToast').hidden = true;
   enterStage('stMemo');
-  $('memo').innerHTML = memo.cards.map((c,k)=>`<button class='mc' data-k='${k}' aria-label='${T('card')(k+1)}'><span class='in'><span class='b'>${STAR()}</span><span class='f ${c.t}'>${c.t==='w' ? `<span>${c.w}</span>` : fixSvg(byW[c.w].svg, 'm'+k)}</span></span></button>`).join('');
+  $('memo').innerHTML = memo.cards.map((c,k)=>`<button class='mc' data-k='${k}' aria-label='${T('card')(k+1)}'><span class='in'><span class='b'>${STAR()}</span><span class='f ${c.t}${c.w===memo.gold ? ' gold' : ''}'>${c.t==='w' ? `<span>${c.w}</span>` : fixSvg(byW[c.w].svg, 'm'+k)}</span></span></button>`).join('');
   memoInfo(); layoutMemo();
   if(n > 1) turnToast();
 }
@@ -1147,6 +1327,7 @@ function flipMemo(k){
       els[a].classList.replace('open','done'); els[c].classList.replace('open','done');
       memo.open = []; memo.found++; memo.score[memo.cur]++; memo.lock = false;   // dvojice → hraje znovu
       play('ok'); if(C.t !== 'w') say(A.w); memoInfo();     // dvojice: zopakovat slovo, pokud ho druhá karta právě neřekla
+      if(A.w === memo.gold) goldFound();                     // zlatá dvojice
       const ea = els[a], ec = els[c];
       setTimeout(()=>{ ea.classList.add('gone'); ec.classList.add('gone'); }, reduce ? 200 : 700);
       if(memo.found === memo.pairs) later(finishMemo, 1300);
@@ -1379,6 +1560,7 @@ applyLang();
 updateStars(false);
 renderSetup(); renderGrid();
 window.swReady = true;
+peekRobot();
 showWinCode();
 track('open');
 // jen pro automatické testy (adresa s ?test): přístup ke stavu hry

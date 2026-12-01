@@ -649,3 +649,88 @@ test('šílený robot: každou kartu, kterou uvidí, si zapamatuje', async ({ pa
   const known = await page.evaluate(() => [...window.swTest().memo.mem]);
   expect(known).toEqual(expect.arrayContaining([list[0][0], list[1][0]]));
 });
+
+// ---------- překvapení ----------
+async function solveMemo(page) {
+  const { memo } = await state(page);
+  const pairs = {};
+  memo.cards.forEach((c, k) => (pairs[c.w] = pairs[c.w] || []).push(k));
+  for (const [a, b] of Object.values(pairs)) {
+    await page.click(`.mc[data-k="${a}"]`);
+    await page.click(`.mc[data-k="${b}"]`);
+    await expect(page.locator(`.mc[data-k="${a}"]`)).toHaveClass(/done/);
+  }
+  return memo;
+}
+
+test('zlatá karta: jedna dvojice je zlatá (pozná se až po otočení) a po nalezení se ukáže oslava', async ({ page }) => {
+  await page.goto('/index.html?test&gold');
+  await start(page, 'memo');
+  const { memo } = await state(page);
+  expect(memo.gold).toBeTruthy();
+  await expect(page.locator('.mc .f.gold')).toHaveCount(2);
+  await expect(page.locator('.mc .b.gold')).toHaveCount(0);          // rub je obyčejný, aby se nedala poznat předem
+  const ks = memo.cards.map((c, k) => c.w === memo.gold ? k : -1).filter(k => k >= 0);
+  await page.click(`.mc[data-k="${ks[0]}"]`);
+  await page.click(`.mc[data-k="${ks[1]}"]`);
+  await expect(page.locator('#goldToast')).toBeVisible();
+  await expect(page.locator('#goldToast')).toContainText('Golden card!');
+});
+
+test('zlatá karta: v běžné hře (bez ?gold) v testech není', async ({ page }) => {
+  await open(page);
+  await start(page, 'memo');
+  await expect(page.locator('.mc .f.gold')).toHaveCount(0);
+});
+
+test('včelka: po klepnutí na konci kola něco udělá nebo řekne', async ({ page }) => {
+  await open(page);
+  await start(page, 'memo');
+  const memo = await solveMemo(page);
+  await expect(page.locator('#stDone')).toBeVisible();
+  await expect(page.locator('#beeSay')).toBeHidden();
+  const words = memo.cards.map(c => c.w);
+  for (let k = 0; k < 4; k++) {
+    await page.click('#mascot');
+    await expect(page.locator('#beeSay')).toBeVisible();
+    const t = await page.textContent('#beeSay');
+    expect(['Bzzz!', 'Wheee!', '★', 'Hop!', ...words]).toContain(t);
+  }
+});
+
+test('schovaný robot: vykoukne, ukáže slovo dne s obrázkem a vtipem, ve hře není', async ({ page }) => {
+  await open(page);
+  await expect(page.locator('#peekBot')).toHaveCount(0);             // v testech bez ?robot nikdy
+  await page.goto('/index.html?test&robot');
+  await expect(page.locator('#peekBot')).toBeVisible();
+  await page.click('#peekBot');
+  await expect(page.locator('#wotd')).toBeVisible();
+  const w = await page.textContent('#wotdWord');
+  const all = await page.evaluate(() => window.swTest().words.map(x => x.w));
+  expect(all).toContain(w);
+  await expect(page.locator('#wotdPic svg')).toHaveCount(1);
+  await expect(page.locator('#wotdJoke')).not.toBeEmpty();
+  await page.click('#wotdClose');
+  await expect(page.locator('#wotd')).toBeHidden();
+  await expect(page.locator('#peekBot')).toHaveCount(0);             // po klepnutí zmizí
+  // slovo dne je celý den stejné
+  await page.reload();
+  await page.click('#peekBot');
+  await expect(page.locator('#wotdWord')).toHaveText(w);
+});
+
+test('sezónní překvapení: v zimě padá sníh místo konfet a včelka má čepici', async ({ page }) => {
+  await page.goto('/index.html?test&season=xmas');
+  await start(page, 'memo');
+  await solveMemo(page);
+  await expect(page.locator('#stDone')).toBeVisible();
+  await expect(page.locator('#fx .c.e').first()).toBeAttached();
+  expect(await page.locator('#fx .c.e').first().textContent()).toMatch(/[❄❅❆✦]/);
+  expect(await page.locator('#mascot svg').innerHTML()).toContain('#E03131');      // červená čepice
+  // mimo sezónu obyčejné konfety
+  await page.goto('/index.html?test&season=none');
+  await start(page, 'memo');
+  await solveMemo(page);
+  await expect(page.locator('#fx .c').first()).toBeAttached();
+  await expect(page.locator('#fx .c.e')).toHaveCount(0);
+});
