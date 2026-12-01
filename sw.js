@@ -7,6 +7,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (url.pathname.startsWith('/api/')) return;   // počítadlo a přehled vždy přímo ze sítě, nic se neukládá
   if (req.mode === 'navigate' || url.origin === location.origin) {
     // nejdřív síť (nejnovější verze), bez připojení uložená kopie
     e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); return r; }).catch(() => caches.match(req).then(r => r || caches.match('./index.html'))));

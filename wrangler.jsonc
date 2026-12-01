@@ -1,9 +1,16 @@
-// Nastavení pro Cloudflare Workers: web je jen statické soubory z této složky.
+// Nastavení pro Cloudflare Workers.
+// Aplikace jsou statické soubory z této složky (obsluhuje je Cloudflare přímo).
+// Adresy /api/* obsluhuje worker.js: anonymní počítadlo a přehled pro správce (stats.html).
 // Díky tomuto souboru funguje nasazení z main i zkušební verze (preview) z ostatních větví.
 {
   "name": "sight-words",
+  "main": "worker.js",
   "compatibility_date": "2026-11-01",
-  "assets": { "directory": "." },
+  "assets": { "directory": ".", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // databáze D1 pro počítadlo (vytvořená v Cloudflare: Storage & Databases → D1)
+  "d1_databases": [
+    { "binding": "DB", "database_name": "sight-words-stats", "database_id": "DOPLNIT-ID-DATABAZE" }
+  ],
   // nutné pro zkušební verze (příkaz wrangler preview), může zůstat prázdné
   "previews": {}
 }

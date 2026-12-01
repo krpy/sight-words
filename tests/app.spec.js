@@ -459,7 +459,8 @@ test('sudoku 6×6 potřebuje aspoň 6 různých slov', async ({ page }) => {
 });
 
 test('pexeso proti robotovi: robot hraje sám, úroveň se uloží, hra dojde do konce', async ({ page }) => {
-  await open(page);
+  const evs = await catchEvents(page);
+  await page.goto('/index.html?test&track');
   await page.click('.mode[data-m=memo]');
   await expect(page.locator('#botRow')).toBeHidden();
   await page.click('#players [data-p="r"]');
@@ -502,4 +503,50 @@ test('pexeso proti robotovi: robot hraje sám, úroveň se uloží, hra dojde do
   await expect(page.locator('#doneList')).toContainText('Robot: ');
   const end = await state(page);
   expect(end.memo.score[0] + end.memo.score[1]).toBe(end.memo.pairs);
+  // do počitadla jde úroveň robota a výsledek z pohledu dítěte
+  await expect.poll(() => evs.filter(e => e.t === 'end').length).toBe(1);
+  const last = evs.find(e => e.t === 'end');
+  const [me, it] = end.memo.score;
+  expect(last).toMatchObject({ game: 'memo', players: 2, robot: 4, result: me > it ? 'win' : me === it ? 'tie' : 'lose' });
+  expect(JSON.stringify(evs)).not.toContain('Player');             // žádná jména
+});
+
+// zachytí události, které aplikace posílá do anonymního počítadla
+async function catchEvents(page) {
+  const evs = [];
+  await page.route('**/api/e', async route => { evs.push(JSON.parse(route.request().postData())); await route.fulfill({ status: 204 }); });
+  return evs;
+}
+
+test('počitadlo: kód hráče je vidět a aplikace posílá jen anonymní údaje o hrách', async ({ page }) => {
+  const evs = await catchEvents(page);
+  await page.goto('/index.html?test&track');
+  const code = await page.textContent('#pcode');
+  expect(code).toMatch(/^[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ]+-\d{3}$/);
+  // stejný kód spočítá i server (worker.js)
+  const W = await import('../worker.js');
+  const pid = await page.evaluate(() => JSON.parse(localStorage.getItem('sw_pid')));
+  expect(W.playerCode(pid)).toBe(code);
+  await page.reload();
+  await expect(page.locator('#pcode')).toHaveText(code);            // kód zůstává stejný
+  await start(page, 'read');
+  const { session } = await state(page);
+  for (let k = 0; k < session.length; k++) {
+    await expect(page.locator('#bigWord')).toHaveText(session[k].w);
+    await page.click('#yes');
+  }
+  await expect(page.locator('#stDone')).toBeVisible();
+  await expect.poll(() => evs.filter(e => e.t === 'end').length).toBe(1);
+  expect(evs.map(e => e.t)).toEqual(['open', 'open', 'start', 'end']);
+  expect(evs[2]).toEqual({ pid, sid: evs[2].sid, t: 'start', game: 'read' });
+  expect(evs[3]).toEqual({ pid, sid: evs[2].sid, t: 'end', game: 'read', stars: 3 });
+  expect(evs[1].sid).not.toBe(evs[0].sid);                          // nové otevření = nová session
+});
+
+test('počitadlo: bez ostré adresy (zkušební verze, testy) se nic neposílá', async ({ page }) => {
+  const evs = await catchEvents(page);
+  await open(page);
+  await start(page, 'find');
+  await page.waitForTimeout(300);
+  expect(evs).toEqual([]);
 });

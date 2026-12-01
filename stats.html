@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Přehled hraní</title>
+<style>
+/* Přehled pro správce: data z /api/stats (heslo = tajná proměnná STATS_KEY v Cloudflare). Styl jako aplikace. */
+:root{
+  --bg:#F2F2F7; --surface:#FFFFFF; --ink:#1C1C1E; --muted:#6C6C70; --line:#E5E5EA; --fill:rgba(118,118,128,.12);
+  --bar:#0A6CDB; --accent:#FFC93C; --gold:#B7791F; --no:#D70015;
+  --sys:-apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#000; --surface:#1C1C1E; --ink:#FFF; --muted:#98989F; --line:#38383A; --fill:rgba(118,118,128,.24); --bar:#409CFF; --gold:#F6C453; --no:#FF6961; color-scheme:dark; }
+}
+:root[data-theme="dark"]{ --bg:#000; --surface:#1C1C1E; --ink:#FFF; --muted:#98989F; --line:#38383A; --fill:rgba(118,118,128,.24); --bar:#409CFF; --gold:#F6C453; --no:#FF6961; color-scheme:dark; }
+*{box-sizing:border-box; min-width:0}
+[hidden]{display:none !important}
+body{margin:0; background:var(--bg); color:var(--ink); font:15px/1.4 var(--sys)}
+main{max-width:860px; margin:0 auto; padding:20px 16px 48px}
+h1{margin:0; font-size:30px; line-height:1.15; font-weight:800}
+h2{margin:28px 0 10px; font-size:20px; font-weight:700}
+.kicker{margin:0 0 2px; font-size:13px; font-weight:600; color:var(--muted); text-transform:uppercase}
+button,input{font:inherit; color:inherit}
+.btn{border:0; border-radius:999px; background:var(--fill); padding:0 16px; min-height:40px; font-weight:600; cursor:pointer}
+.btn.primary{background:var(--ink); color:var(--bg)}
+.btn:disabled{opacity:.35; cursor:default}
+.weeknav{display:flex; align-items:center; gap:8px; margin:16px 0 4px}
+.weeknav b{flex:1; text-align:center; font-size:17px}
+.weeknav .btn{width:44px; padding:0; font-size:20px}
+.card{background:var(--surface); border-radius:18px; padding:14px 16px}
+.tiles{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; margin-top:14px}
+.tile .v{font-size:30px; font-weight:800; line-height:1.1; font-variant-numeric:tabular-nums}
+.tile .l{font-size:13px; color:var(--muted)}
+.hero{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+.hero .code{font-size:28px; font-weight:800; letter-spacing:.5px}
+.hero .medal{width:52px; height:52px; border-radius:50%; background:var(--accent); display:grid; place-items:center; font-size:28px; flex:none}
+.muted{color:var(--muted)}
+table{width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums}
+th,td{text-align:left; padding:8px 6px; border-bottom:1px solid var(--line)}
+th{font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase}
+td.n,th.n{text-align:right}
+td b{white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+/* sloupce: jedna řada, jedna barva, hodnota napsaná u sloupce */
+.hbars{display:grid; gap:10px}
+.hbar{display:grid; grid-template-columns:110px minmax(0,1fr) auto; align-items:center; gap:10px}
+.hbar .track{height:14px; border-radius:4px; background:var(--fill)}
+.hbar .fill{height:100%; border-radius:4px; background:var(--bar); min-width:2px}
+.hbar .val{font-size:13px; color:var(--muted); white-space:nowrap; text-align:right}
+.hbar .val b{color:var(--ink)}
+.vbars{display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:8px; align-items:end; height:170px}
+.vbar{display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; height:100%}
+.vbar .col{width:min(36px,80%); background:var(--bar); border-radius:4px 4px 0 0; min-height:2px}
+.vbar .num{font-size:13px; font-weight:600; font-variant-numeric:tabular-nums}
+.vbar .d{font-size:12px; color:var(--muted)}
+.gold{color:var(--gold); font-weight:700}
+.login{max-width:420px; margin-top:24px; display:grid; gap:10px}
+.login input{border:0; border-radius:12px; background:var(--surface); padding:12px 14px; box-shadow:inset 0 0 0 1px var(--line)}
+.err{color:var(--no); font-weight:600}
+.note{font-size:13px; color:var(--muted); margin:8px 2px 0}
+@media (max-width:520px){ .hbar{grid-template-columns:80px minmax(0,1fr)} .hbar .val{grid-column:1/-1; text-align:left} }
+</style>
+</head>
+<body>
+<main>
+  <p class="kicker">Sight words</p>
+  <h1>Přehled hraní</h1>
+
+  <form class="login card" id="login" hidden>
+    <label for="key"><b>Heslo k přehledu</b></label>
+    <input id="key" type="password" autocomplete="current-password" required>
+    <p class="err" id="loginErr" hidden></p>
+    <button class="btn primary" type="submit">Zobrazit</button>
+    <p class="note">Heslo je tajná proměnná <code>STATS_KEY</code> u Workeru <code>sight-words</code> v Cloudflare. Uloží se jen v tomto prohlížeči.</p>
+  </form>
+
+  <section id="view" hidden>
+    <div class="weeknav">
+      <button class="btn" id="prev" type="button" aria-label="Předchozí týden">‹</button>
+      <b id="weekLbl"></b>
+      <button class="btn" id="next" type="button" aria-label="Další týden">›</button>
+    </div>
+    <div class="tiles" id="tiles"></div>
+
+    <h2>Hráč týdne</h2>
+    <div class="card" id="hero"></div>
+    <div class="card scroll" style="margin-top:10px"><table id="top"></table></div>
+    <p class="note">Pořadí podle počtu dohraných kol, při shodě podle hvězdiček. Kód hráče je vidět v aplikaci dole v Nastavení. Jeden kód = jedno zařízení (sourozenci na jednom telefonu mají stejný kód).</p>
+
+    <h2>Hry</h2>
+    <div class="card"><div class="hbars" id="games"></div></div>
+    <p class="note">Sloupec = dohraná kola. „Začato“ zahrnuje i kola, která děti nedohrály.</p>
+
+    <h2>Po dnech</h2>
+    <div class="card"><div class="vbars" id="days"></div></div>
+    <p class="note">Dohraná kola v jednotlivých dnech.</p>
+
+    <h2>Pexeso proti robotovi</h2>
+    <div class="card scroll"><table id="robot"></table></div>
+    <div class="card" style="margin-top:10px" id="beaters"></div>
+
+    <p class="note" style="margin-top:28px">Session = jedno otevření aplikace. Průměr hvězdiček na session počítá jen session s aspoň jedním dohraným kolem. Dny a týdny podle českého času.
+      <button class="btn" id="logout" type="button" style="margin-left:6px; min-height:32px">Odhlásit</button></p>
+  </section>
+  <p class="err" id="err" hidden></p>
+</main>
+<script>
+{
+const $ = id=>document.getElementById(id);
+const esc = t=>String(t).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GAME = {read:'Čtení s rodičem', find:'Najdi slovo', memo:'Pexeso', sudoku:'Slovní sudoku'};
+const LEVEL = {1:'Lehký', 2:'Střední', 3:'Pokročilý', 4:'Nejlepší'};
+const num = v=>v == null ? '–' : String(v).replace('.', ',');
+const dm = d=>{ const [y,m,dd] = d.split('-'); return `${+dd}. ${+m}.`; };
+const WD = ['po','út','st','čt','pá','so','ne'];
+let key = ''; try{ key = localStorage.getItem('stats_key') || ''; }catch(e){}
+let week = '', data = null;
+
+async function load(){
+  $('err').hidden = true;
+  if(!key){ $('login').hidden = false; $('view').hidden = true; return; }
+  let res;
+  try{ res = await fetch('/api/stats' + (week ? '?week=' + week : ''), {headers:{authorization:'Bearer ' + key}, cache:'no-store'}); }
+  catch(e){ return fail('Přehled se nepodařilo načíst. Jste připojení k internetu?'); }
+  if(res.status === 401){ key = ''; try{ localStorage.removeItem('stats_key'); }catch(e){} $('loginErr').textContent = 'Špatné heslo.'; $('loginErr').hidden = false; $('login').hidden = false; $('view').hidden = true; return; }
+  if(!res.ok){
+    const j = await res.json().catch(()=>({}));
+    return fail(j.error === 'nokey' ? 'V Cloudflare zatím není nastavené heslo STATS_KEY.' : j.error === 'nodb' ? 'Worker nemá připojenou databázi D1.' : 'Přehled se nepodařilo načíst (chyba ' + res.status + ').');
+  }
+  data = await res.json(); week = data.week;
+  $('login').hidden = true; $('view').hidden = false;
+  render();
+}
+function fail(msg){ $('err').textContent = msg; $('err').hidden = false; }
+
+function render(){
+  const d = data;
+  $('weekLbl').textContent = `${dm(d.week)} – ${dm(d.to)} ${d.to.slice(0,4)}`;
+  $('prev').disabled = !d.weeks.some(w=>w < d.week);
+  $('next').disabled = d.week >= d.today;
+  $('tiles').innerHTML = [
+    [d.devices, 'zařízení (hráčů)'], [d.opens, 'otevření aplikace'], [d.rounds, 'dohraných kol'],
+    [d.stars, 'hvězdiček celkem'], [num(d.avgStarsPerRound), 'Ø hvězdiček na kolo'], [num(d.avgStarsPerSession), 'Ø hvězdiček na session'],
+  ].map(([v,l])=>`<div class="card tile"><div class="v">${esc(v)}</div><div class="l">${l}</div></div>`).join('');
+
+  const best = d.top[0];
+  $('hero').innerHTML = best && best.rounds
+    ? `<div class="hero"><span class="medal" aria-hidden="true">🏅</span><div><div class="code">${esc(best.code)}</div><div class="muted">${best.rounds} kol · ${best.stars} hvězdiček · hrál(a) ${best.days} ${best.days===1?'den':best.days<5?'dny':'dní'}</div></div></div>`
+    : `<p class="muted" style="margin:0">Tento týden zatím nikdo nedohrál žádné kolo.</p>`;
+  $('top').innerHTML = `<thead><tr><th>#</th><th>Kód hráče</th><th class="n">Kola</th><th class="n">Hvězdičky</th><th class="n">Dny</th><th class="n">Session</th><th class="n">Robot Nejlepší</th></tr></thead><tbody>` +
+    (d.top.length ? d.top.map((p,k)=>`<tr><td>${k+1}</td><td><b>${esc(p.code)}</b></td><td class="n">${p.rounds}</td><td class="n">${p.stars}</td><td class="n">${p.days}</td><td class="n">${p.sessions}</td><td class="n">${p.bestWins ? `<span class="gold">🏆 ${p.bestWins}×</span>` : '–'}</td></tr>`).join('')
+      : `<tr><td colspan="7" class="muted">Žádná data.</td></tr>`) + `</tbody>`;
+
+  const gmax = Math.max(1, ...d.games.map(g=>g.rounds));
+  $('games').innerHTML = d.games.map(g=>`<div class="hbar" title="${GAME[g.game]}: ${g.rounds} dohraných kol, ${g.starts} začatých, Ø ${num(g.avgStars)} hvězdičky">
+      <span>${GAME[g.game]}</span><div class="track"><div class="fill" style="width:${g.rounds/gmax*100}%"></div></div>
+      <span class="val"><b>${g.rounds}</b> kol · začato ${g.starts} · Ø ${num(g.avgStars)} ★</span></div>`).join('');
+
+  const dmax = Math.max(1, ...d.perDay.map(x=>x.rounds));
+  $('days').innerHTML = d.perDay.map((x,k)=>`<div class="vbar" title="${WD[k]} ${dm(x.day)}: ${x.rounds} kol, ${x.devices} zařízení">
+      <span class="num">${x.rounds}</span><div class="col" style="height:${x.rounds/dmax*120}px"></div><span class="d">${WD[k]} ${dm(x.day)}</span></div>`).join('');
+
+  $('robot').innerHTML = `<thead><tr><th>Úroveň</th><th class="n">Her</th><th class="n">Dítě vyhrálo</th><th class="n">Remíza</th><th class="n">Robot vyhrál</th></tr></thead><tbody>` +
+    d.robot.map(r=>`<tr><td>${LEVEL[r.level]}</td><td class="n">${r.games}</td><td class="n">${r.wins}</td><td class="n">${r.ties}</td><td class="n">${r.games - r.wins - r.ties}</td></tr>`).join('') + `</tbody>`;
+  $('beaters').innerHTML = `<b>🏆 Porazili robota na úrovni Nejlepší</b>` + (d.bestBeaters.length
+    ? `<ul style="margin:8px 0 0; padding-left:20px">${d.bestBeaters.map(b=>`<li><b>${esc(b.code)}</b> <span class="muted">· ${dm(b.day)}</span></li>`).join('')}</ul>`
+    : `<p class="muted" style="margin:6px 0 0">Tento týden zatím nikdo.</p>`);
+}
+
+const shift = n=>{ const t = new Date(week + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0,10); };
+$('prev').onclick = ()=>{ week = shift(-7); load(); };
+$('next').onclick = ()=>{ week = shift(7); load(); };
+$('login').onsubmit = e=>{ e.preventDefault(); key = $('key').value.trim(); try{ localStorage.setItem('stats_key', key); }catch(_){} $('loginErr').hidden = true; load(); };
+$('logout').onclick = ()=>{ key = ''; try{ localStorage.removeItem('stats_key'); }catch(e){} $('key').value = ''; load(); };
+load();
+}
+</script>
+</body>
+</html>

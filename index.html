@@ -105,6 +105,7 @@ h2{margin:0; font-size:22px; line-height:28px; font-weight:700}
 .poolBox{margin-top:12px; background:var(--surface); border-radius:16px; padding:14px 16px; display:flex; flex-direction:column; gap:6px}
 .poolBox .lbl{font-size:13px; font-weight:600; color:var(--muted); text-transform:uppercase}
 .poolWords{font-family:var(--read); font-size:18px; line-height:27px; overflow-wrap:anywhere}
+.pcode{font-family:var(--read); font-size:18px; letter-spacing:.5px; white-space:nowrap}
 .summary{margin:8px 4px 0; font-size:13px; color:var(--muted)}
 
 /* 3. nastavení */
@@ -423,7 +424,9 @@ body.playing .play{display:flex; flex-direction:column; flex:1; min-height:0}
       <label class='grow sw' id='voiceRow'><span data-i='o_voice'></span><input type='checkbox' id='optVoice'></label>
       <label class='grow sw'><span data-i='o_pics'></span><input type='checkbox' id='optPics'></label>
       <label class='grow sw'><span data-i='o_sound'></span><input type='checkbox' id='optSound'></label>
+      <div class='grow'><span data-i='pcode'>Player code</span><b class='pcode' id='pcode'></b></div>
     </div>
+    <p class='summary' data-i='pcodeNote'></p>
   </section>
 
   <p class='sayTip' id='sayTip' data-i='sayTip' hidden></p>
@@ -558,6 +561,30 @@ opt.names = (Array.isArray(opt.names) ? opt.names : []).slice(0,4).map(x=>typeof
 let stars = Number(store.get('sw_stars', 0)); if(!Number.isFinite(stars) || stars < 0) stars = 0;
 function save(){ store.set('sw_sel',[...sel]); store.set('sw_n',howMany); store.set('sw_miss',miss); store.set('sw_opt',opt); store.set('sw_stars',stars); }
 
+// ---------- anonymní počítadlo ----------
+// Aplikace posílá na /api/e jen: anonymní id zařízení, id spuštění, druh události (otevření, začátek a konec hry),
+// hru, hvězdičky, počet hráčů, úroveň robota a výsledek. Žádná jména ani slova. Počítá se jen na ostré adrese
+// (zkušební verze a testy bez ?track nic neposílají). Serverová část je ve worker.js, přehled ve stats.html.
+const TRACK = location.hostname === 'sight-words.krpata66.workers.dev' || /[?&]track\b/.test(location.search);
+function randHex(n){
+  const a = new Uint8Array(n);
+  try{ crypto.getRandomValues(a); }catch(e){ for(let k=0; k<n; k++) a[k] = Math.random()*256 | 0; }
+  return Array.from(a, b=>b.toString(16).padStart(2,'0')).join('');
+}
+let pid = store.get('sw_pid'); if(typeof pid !== 'string' || !/^[0-9a-f]{32}$/.test(pid)){ pid = randHex(16); store.set('sw_pid', pid); }
+const sid = randHex(8);   // jedno spuštění aplikace = jedna session
+// kód hráče = zvíře + číslo z anonymního id (stejná funkce je ve worker.js)
+const CODE_WORDS = ['LIŠKA','SOVA','ŽABKA','KOČKA','PEJSEK','JEŽEK','VEVERKA','ZAJÍC','MEDVĚD','RYBKA','VČELKA','KACHNA','OVEČKA','KOZA','MYŠKA','SRNKA','DELFÍN','TYGR','LEV','ŽIRAFA'];
+const playerCode = id=>CODE_WORDS[parseInt(id.slice(0,8),16) % CODE_WORDS.length] + '-' + (100 + parseInt(id.slice(8,16),16) % 900);
+function track(t, data){
+  if(!TRACK) return;
+  try{
+    const body = JSON.stringify(Object.assign({pid, sid, t}, data || {}));
+    if(navigator.sendBeacon && navigator.sendBeacon('/api/e', body)) return;
+    fetch('/api/e', {method:'POST', body, keepalive:true}).catch(()=>{});
+  }catch(e){}
+}
+
 const $ = id=>document.getElementById(id);
 
 // ---------- jazyk / language ----------
@@ -577,7 +604,7 @@ const I18N = {
   sudRule:'How to play', sudShapes:'Colours and shapes', sudHintA:'Hint', sudPractised:'Words practised: ',
   d_sudoku:(r,m,h)=>`All ${r} puzzles solved. Mistakes: ${m} · Hints: ${h}.`,
   m_memo:'Memory game', m_memo_d:'Match each word with its picture (up to 6 pairs).',
-  o_pics:'Show picture right away', o_sound:'Sound effects', o_voice:'Say words aloud', players:'Players', vsBot:'Against the robot', botT:'Robot', bot1:'Easy', bot2:'Medium', bot3:'Clever', bot4:'Best', robot:'Robot',
+  o_pics:'Show picture right away', o_sound:'Sound effects', pcode:'Player code', pcodeNote:'An anonymous code for this device. The app counts which games are played and how many stars are collected – no names or personal data.', o_voice:'Say words aloud', players:'Players', vsBot:'Against the robot', botT:'Robot', bot1:'Easy', bot2:'Medium', bot3:'Clever', bot4:'Best', robot:'Robot',
   botDesc:(a,b)=>`Remembers ${a} of every ${b} cards it sees.`, botLost:'The robot was lucky this time. Try again?', onTurn:'Turn', flipT:'Show cards for',
   player:n=>`Player ${n}`, turn:nm=>`${nm}’s turn`, memoInfoM:(f,p)=>`Found ${f} of ${p}`,
   winner:nm=>`${nm} wins!`, tie:'It’s a draw!', tieMsg:ns=>`${ns.join(' and ')} found the same number of pairs.`, names:'Player names', scores:'Pairs found: ', start:'Start', sayTip:'Tap a card to hear how the word sounds.',
@@ -610,7 +637,7 @@ const I18N = {
   sudRule:'Jak se hraje', sudShapes:'Barvy a tvary', sudHintA:'Nápověda', sudPractised:'Procvičená slova: ',
   d_sudoku:(r,m,h)=>`Všech ${r} sudoku vyřešeno. Chyby: ${m} · Nápovědy: ${h}.`,
   m_memo:'Pexeso', m_memo_d:'Hledání dvojic slovo + obrázek (nejvýš 6 dvojic).',
-  o_pics:'Obrázek ukázat hned', o_sound:'Zvukové efekty', o_voice:'Vyslovovat slova', players:'Hráči', vsBot:'Proti robotovi', botT:'Robot', bot1:'Lehký', bot2:'Střední', bot3:'Pokročilý', bot4:'Nejlepší', robot:'Robot',
+  o_pics:'Obrázek ukázat hned', o_sound:'Zvukové efekty', pcode:'Kód hráče', pcodeNote:'Anonymní kód tohoto zařízení. Aplikace počítá, které hry se hrají a kolik hvězdiček se nasbírá – bez jmen a osobních údajů.', o_voice:'Vyslovovat slova', players:'Hráči', vsBot:'Proti robotovi', botT:'Robot', bot1:'Lehký', bot2:'Střední', bot3:'Pokročilý', bot4:'Nejlepší', robot:'Robot',
   botDesc:(a,b)=>`Pamatuje si ${a} z ${b} otočených karet.`, botLost:'Tentokrát měl robot štěstí. Zkusíme to znovu?', onTurn:'Na tahu', flipT:'Ukázat karty na',
   player:n=>`Hráč ${n}`, turn:nm=>`Na tahu: ${nm}`, memoInfoM:(f,p)=>`Nalezeno ${f} z ${p}`,
   winner:nm=>`Vyhrává ${nm}!`, tie:'Remíza!', tieMsg:ns=>`Stejný počet dvojic: ${ns.join(' a ')}.`, names:'Jména hráčů', scores:'Nalezené dvojice: ', start:'Začít', sayTip:'Klepněte na kartu a uslyšíte, jak se slovo čte.',
@@ -868,6 +895,7 @@ function exitPlay(){
 function pickRound(){ let l = mix(pool()); if(howMany!=='all') l = l.slice(0, howMany); return l; }
 function startGame(list){
   curMode = opt.mode;
+  track('start', gameInfo());
   if(curMode==='memo') return startMemo();
   if(curMode==='sudoku') return startSudoku();
   const l = list || pickRound();
@@ -878,6 +906,18 @@ function startGame(list){
   else { enterStage('stRead'); showRead(); }
 }
 let timer = 0;
+// co se o hře posílá do počítadla (u pexesa počet hráčů / úroveň robota, na konci výsledek proti robotovi)
+function gameInfo(end){
+  const g = {game: curMode};
+  if(curMode !== 'memo') return g;
+  const bot = end ? memo.bot : opt.bot;
+  g.players = bot ? 2 : (end ? memo.players : opt.players);
+  if(bot){
+    g.robot = opt.robot;
+    if(end){ const [me, it] = memo.score; g.result = me > it ? 'win' : me === it ? 'tie' : 'lose'; }
+  }
+  return g;
+}
 function later(fn, ms){ clearTimeout(timer); timer = setTimeout(fn, ms); }
 
 // ---------- společné pro čtení i hledání ----------
@@ -907,6 +947,7 @@ function finishRound(){
 }
 function showDone(tier, perfect, msg, missedWords, title, note){
   const earned = tier==='great' ? 3 : (tier==='soso' ? 2 : 1);
+  track('end', Object.assign(gameInfo(true), {stars: earned}));
   stars += earned; save(); updateStars(true);
   enterStage('stDone');
   const d = $('stDone');
@@ -1288,6 +1329,8 @@ applyLang();
 updateStars(false);
 renderSetup(); renderGrid();
 window.swReady = true;
+$('pcode').textContent = playerCode(pid);
+track('open');
 // jen pro automatické testy (adresa s ?test): přístup ke stavu hry
 if(/[?&]test\b/.test(location.search)) window.swTest = ()=>({GROUPS, words, I18N, session, i, memo, opt, sud, SP, sudMake, sudCount});
 }
