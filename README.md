@@ -145,7 +145,9 @@ To bude nejčastější úprava (každý týden přibývá nová sada).
    - `id` musí být unikátní (`s1`, `s2`, …).
    - `n` je číslo sady, zobrazí se jako „7. sada“ / „Set 7“.
    - `when` říká, kdy se slova probírala (česky i anglicky).
-   - Sada s `next:true` místo `n` se zobrazí jako „Příští týden“. Až se slova probírají, změňte ji
+   - Sada s `next:true` místo `n` se zobrazí jako „Příští týden“.
+   - Sada s `test:true` se zobrazí jako „Test“: slova na blížící se test ve škole (slova se mohou
+     opakovat z jiných sad). Po testu ji smažte. Až se slova probírají, změňte ji
      na běžnou sadu s číslem a případně přidejte novou sadu `next:true`.
 
 3. **Výchozí výběr (nepovinné).** Noví uživatelé mají předvybrané sady z řádku
